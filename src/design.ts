@@ -6,9 +6,16 @@ export const liquids = [
   {name:'Lotus',   finish:7, rig:1, camera:2, yaw:-.12, pitch:.18, phase:1.1},
   {name:'Drift',   finish:8, rig:0, camera:1, yaw:.03, pitch:.06, phase:.54},
   {name:'Knot',    finish:5, rig:0, camera:3, yaw:.16, pitch:.12, phase:.93},
-  {name:'Ferro',   finish:8, rig:2, camera:1, yaw:-.28, pitch:.22, phase:1.75}
+  {name:'Ferro',   finish:8, rig:2, camera:1, yaw:-.28, pitch:.22, phase:1.75},
+  {name:'Dew',   material:11,finish:5,rig:1,camera:1,yaw:.14,pitch:.08,phase:.45},
+  {name:'Shell', material:12,finish:7,rig:0,camera:3,yaw:-.2,pitch:.32,phase:.6},
+  {name:'Fold',  material:13,finish:4,rig:0,camera:1,yaw:-.55,pitch:.43,phase:.72}
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
+export function defaultMaterial(form:number){
+  const look=liquidFor(form)
+  return look ? ('material' in look ? look.material : 6) : 0
+}
 export type Liquid = typeof liquids[number]
 export const liquidFor=(form:number):Liquid|undefined=>liquids[form-stacks.length]
 // Broad, front-facing forms rock through a smaller arc so their openings stay visible.
@@ -23,7 +30,7 @@ export const finishes = [
   ['Bloom', '#ffa599', '#7221c5'], ['Dusk', '#bcbcff', '#242568'],
   ['Citrus', '#ebfa69', '#087c62']
 ]
-export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent']
+export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble']
 export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
 export const cameras=['Manual','Orbit','Dolly','Crane']
 export const qualities=['Auto','Performance','Balanced','Ultra','Photo']
@@ -44,7 +51,7 @@ export const sliders = [
 
 const presets = new Map<string, Partial<State>>([
   ...liquids.map(({name,...look},i):[string,Partial<State>]=>[
-    name.toLowerCase(),{...look,form:stacks.length+i,material:6,dark:true,elastic:100}
+    name.toLowerCase(),{material:6,...look,form:stacks.length+i,dark:true,elastic:100}
   ]),
   ['gold', {name:'Aurum',material:4,dark:true,finish:5,rig:0,camera:1,pitch:.1,yaw:-.17,phase:.22}],
   ['diamond', {name:'ICE',material:5,dark:true,finish:8,sky:1,rig:2,camera:2,pitch:.13,yaw:-.18}],
@@ -63,7 +70,7 @@ export function remix(random = Math.random): State {
   const pick = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))
   const layers = pick(17, 48)
   const form=pick(0, forms.length - 1)
-  return {...defaults(), form, material:liquidFor(form)?6:0, finish: pick(0, finishes.length - 1),
+  return {...defaults(), form, material:defaultMaterial(form), finish: pick(0, finishes.length - 1),
     layers, twist: pick(12, 97) * 5, spacing: Math.max(9, Math.min(23, Math.round(pick(335, 525) / layers))),
     yaw: random() * (rocks(form)?.5:Math.PI), pitch: pick(12, 60) / 100, phase: random() * Math.PI * 2}
 }

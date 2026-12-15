@@ -91,6 +91,19 @@ uniform float style,phase,beat,dark,orb,gloss;
 uniform sampler2D photoMap;
 `+studioLighting+`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// Continuous stone grain anchored in object space.
+float grain(vec3 p){
+  return sin(p.x+sin(p.y))*cos(p.y+sin(p.z))*sin(p.z+cos(p.x));
+}
+float veins(vec3 p){
+  p*=1.7;
+  float f=0.;
+  for(int j=0;j<6;j++){
+    f+=grain(p)*exp2(-float(j));
+    p=p.yzx*2.11+vec3(.7,1.3,2.);
+  }
+  return abs(sin(2.*p.x*.003+f*2.6));
+}
 vec3 diamond(vec3 v,vec3 nrm){
   vec2 cut=vec2(local.x+local.z*.46,local.y+local.z*.27)*16.;
   cut+=.27*sin(cut.yx*1.32);
@@ -144,6 +157,14 @@ void main(){
   if(style==8.){metal=.92;rough=.33;dye=vec3(.39,.42,.47);}
   if(style==9.){rough=.17;dye=mix(vec3(.9,.87,.8),dye,.19);}
   if(style==10.){metal=.68;rough=.21;dye=.5+.46*cos(vec3(1.,3.,5.)+dot(N,V)*9.+layer*3.);}
+  if(style==11.){rough=.105;dye=vec3(.33,.058,.006);}
+  if(style==12.){rough=.24;dye=vec3(.82,.73,.66);}
+  if(style==13.){
+    float vein=veins(local);
+    float streak=.56*exp(-vein*8.)+.4*exp(-vein*52.);
+    dye=mix(vec3(.8,.79,.75),vec3(.055,.062,.08),streak);
+    rough=.26+.12*streak;
+  }
   rough=clamp(rough*gloss,.045,.9);
   float nv=max(dot(N,V),0.);
   vec3 R=reflect(-V,N);
@@ -155,6 +176,19 @@ void main(){
   vec3 rim=lamp(V,N,normalize(vec3(.35,.66,-.78)),vec3(1.75,1.8,2.05),dye,metal,rough);
   vec3 col=(direct+fill+rim+dye*(1.-metal)*(.19+.08*N.y)+reflected)*occlusion;
   if(detail>1.5)col+=studio(normalize(R+vec3(.13,.02,.03)),rough)*.09*(.3+metal);
+  if(style==11.){
+    vec3 ray=refract(-V,N,1./1.54);
+    vec3 transmitted=studio(ray,rough)+studio(reflect(ray,N),rough)*.43;
+    float density=.55+1.75*nv+.33*grain(local*3.);
+    vec3 absorption=exp(-vec3(.36,1.78,5.4)*density);
+    col=direct*.55+reflected*1.35+absorption*(transmitted*2.7+vec3(.5,.22,.06));
+  }
+  if(style==12.){
+    float band=nv*9.+.5*grain(local*4.);
+    vec3 nacre=.78+.22*cos(vec3(0.,2.,4.)+band);
+    col=col*nacre+studio(R,.47)*nacre*.24+pow(1.-nv,2.)*.28;
+  }
+  if(style>=11.)col*=mix(vec3(1.),accent+.45,.16);
   if(style==0.)col=mix(col,col*dye*1.35,.25);
   if(style==1.){
     vec3 transmitted=studio(refract(-V,N,.67),.1);

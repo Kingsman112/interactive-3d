@@ -9,10 +9,14 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 ## Try the studio
 
 - Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **6**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
-- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes eleven finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
+- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes fourteen finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
 - Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
 - Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
+
+### Material studies
+
+Try [Dew](https://kingsman112.github.io/interactive-3d/#dew) in amber, [Shell](https://kingsman112.github.io/interactive-3d/#shell) in pearl or [Fold](https://kingsman112.github.io/interactive-3d/#fold) in marble. Select any of these finishes under **Effects → Material**. The shaders simulate amber absorption, pearlescent reflections and mineral veins procedurally.
 
 ### Liquid chrome collection
 
@@ -68,7 +72,7 @@ Or pick a design to edit now.
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Press **[** or **]** to switch between all eleven forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
+- Press **[** or **]** to switch between all fourteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -101,7 +105,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 - `src/objects.ts` constructs lettering from local Manrope outlines, and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
 - `src/encode.ts` samples a complete cycle at fixed timestamps, encodes locally with WebCodecs or gifenc and packages video via mp4-muxer or webm-muxer.
 - `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
-- `gallery.html` links directly to seventeen designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+- `gallery.html` links directly to twenty designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
 
 ## Bundled depth assets
 

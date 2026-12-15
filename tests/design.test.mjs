@@ -122,9 +122,9 @@ import {forms,liquidFor,rocks,remix} from '../src/design.ts'
 
 test('The liquid collection preserves Mercury and all six designs round-trip with user edits',()=>{
   const collection=['Mercury','Halo','Lotus','Drift','Knot','Ferro']
-  assert.deepEqual(forms.slice(5),collection)
+  assert.deepEqual(forms.slice(5,11),collection)
   assert.equal(liquidFor(4),undefined)
-  assert.equal(liquidFor(11),undefined)
+  assert.equal(liquidFor(14),undefined)
   const gallery=readFileSync('gallery.html','utf8')
   for(const [i,name] of collection.entries()){
     const slug=name.toLowerCase()
@@ -142,7 +142,7 @@ test('The liquid collection preserves Mercury and all six designs round-trip wit
     assert.equal(shuffled.form,s.form)
     assert.equal(shuffled.material,6)
   }
-  assert.equal(decode('#v3/11/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
+  assert.equal(decode('#v3/14/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
 })
 
 test('Liquid loops have periodic motion and preserve front-facing subjects',()=>{
@@ -154,5 +154,15 @@ test('Liquid loops have periodic motion and preserve front-facing subjects',()=>
     assert.equal(rocks(form),front)
     assert.equal(end.yaw,front?s.yaw:s.yaw+2*Math.PI)
     assert.equal(loopPose({...s,auto:false},1).yaw,s.yaw)
+  }
+})
+
+test('Showcase finishes survive sharing and work on Mercury',()=>{
+  for(const [slug,material] of [['dew','Amber'],['shell','Pearl'],['fold','Marble']]){
+    const state=decode('#'+slug)
+    assert.equal(materials[state.material],material)
+    assert.deepEqual(decode(encode(state)),state)
+    const custom={...decode('#mercury'),material:state.material}
+    assert.deepEqual(decode(encode(custom)),custom)
   }
 })

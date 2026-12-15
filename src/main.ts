@@ -2,7 +2,7 @@ import {count} from "./activity"
 import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
-import {today,forms,liquidFor,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {today,forms,liquidFor,defaultMaterial,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {creative} from './creative'
 import {connectSound} from './sound'
@@ -137,12 +137,13 @@ function start(){
   sync()
   function zoom(value:number){state.zoom=clamp(Math.round(value),50,200);sync()}
   function form(index:number){
+    const oldMaterial=defaultMaterial(state.form)
     const previous=state.name || view.hasPhoto()?undefined:liquidFor(state.form)
     if(state.name || view.hasPhoto()){view.clearPhoto();state.name=''}
     state.form=(index+forms.length)%forms.length
     const liquid=liquidFor(state.form)
     if(liquid){
-      if(!previous)state.material=6
+      if(!previous || state.material===oldMaterial)state.material=defaultMaterial(state.form)
       // Preserve visitor edits while following the collection's default looks.
       for(const key of ['finish','rig','camera'] as const){
         if(previous && state[key]===previous[key])state[key]=liquid[key]
@@ -150,7 +151,7 @@ function start(){
       state.yaw=liquid.yaw
       state.pitch=liquid.pitch
       state.phase=liquid.phase
-    }else if(previous && state.material===6)state.material=0
+    }else if(previous && state.material===oldMaterial)state.material=0
     if(liquid || previous)view.reset()
     view.release()
     setHash(encode(state))

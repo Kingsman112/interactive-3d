@@ -119,6 +119,27 @@ vec3 sculpt(vec3 p){
     p.z+=.13*cos(a*2.-phase);
     return p;
   }
+  if(orb==${code('Dew')}.) {
+    vec3 d=normalize(p);
+    float r=1.44*(1.-.43*d.y+.035*sin(phase*2.+5.*d.y));
+    return vec3(d.x*r+.21*d.y*d.y*sin(phase),1.94*d.y+.14*d.y*d.y,d.z*r);
+  }
+  if(orb==${code('Shell')}.) {
+    vec3 d=normalize(p);
+    float r=length(d.xy);
+    float a=atan(d.y,d.x+.00001);
+    float flute=cos(11.*a+4.*d.z+.85*sin(phase));
+    return d*vec3(1.82,1.82,1.36)*(1.+r*r*.083*flute+.035*sin(phase*2.+d.z*4.));
+  }
+  if(orb==${code('Fold')}.) {
+    vec3 d=normalize(p);
+    vec3 v=pow(abs(d),vec3(5.));
+    vec3 block=d*1.37/pow(v.x+v.y+v.z,.2);
+    float angle=block.y*(.38+.24*sin(phase));
+    float c=cos(angle),s=sin(angle);
+    block.xz=mat2(c,s,-s,c)*block.xz;
+    return block;
+  }
   // Ferrofluid peaks follow the 12 icosahedral and 20 dodecahedral axes.
   // Folding into the first octant avoids a long loop over the vertices.
   vec3 d=normalize(p),v=abs(d);
