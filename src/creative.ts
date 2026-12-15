@@ -1,4 +1,4 @@
-import { cameras, qualities, lightingNames, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
+import { cameras, qualities, lightingNames, rigidSurface, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
 import { relief } from './photo'
 import { supportsName } from './objects'
 import { icon } from './icons'
@@ -56,7 +56,7 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       slider.value=String(s[key])
       slider.style.setProperty('--value',(s[key]-min)/(max-min)*100+'%')
       value.textContent=s[key]+'%'
-      wrap.hidden=(key==='travel' && !s.camera) || (key==='elastic' && view.hasPhoto()) ||
+      wrap.hidden=(key==='travel' && !s.camera) || (key==='elastic' && (view.hasPhoto() || rigidSurface(s))) ||
         (key==='gloss' && (s.material===5 || (view.hasPhoto() && s.material===0)))
     })
   }

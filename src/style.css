@@ -167,6 +167,7 @@ dialog,aside{background:white}
  #settings>div:first-child{margin-top:0}
  #geometry{display:contents}
  #geometry label:last-child{grid-area:4 / 1}
+ #geometry label[hidden]+label:last-child{grid-area:3 / 2}
  #motion{grid-area:4 / 2}
  #settings>.label:has(#auto){grid-area:5 / 1 / 6 / 3;margin-bottom:0}
  #colors{grid-template-columns:repeat(10,1fr);padding:4px 0;justify-items:center}

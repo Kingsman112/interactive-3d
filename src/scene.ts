@@ -7,7 +7,7 @@ import {coatings} from './finish'
 import {lighting} from './lighting'
 import {SoftBody,cameraPath,chooseQuality} from './motion'
 import {liquidModels} from './liquids'
-import {palette,loopPose,liquidFor,rocks,facingFront,type State} from './design'
+import {palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
 export function studio(canvas:HTMLCanvasElement,s:State){
@@ -142,13 +142,15 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     u.style.value=s.material
     u.orb.value=0
     u.gloss.value=s.gloss/100
-    u.elastic.value=s.elastic/100
+    const rigid=!photo && rigidSurface(s)
+    u.elastic.value=rigid ? 0 : s.elastic/100
     u.cursor.value.set(body.x,body.y)
     u.exposure.value=s.exposure/100
     u.photoMap.value=photo ? feature.geometry.userData.texture : null
-    u.phase.value=phase
+    // Keep camera and orbit time independent of soft shape animation.
+    u.phase.value=rigid && look?.name!=='Crown' ? 0 : phase
     u.height.value=featureHeight
-    u.bend.value=s.twist/115
+    u.bend.value=rigid ? 0 : s.twist/115
     u.beat.value=beat
     u.dark.value=Number(s.dark)
     const side=look?.name==='Rose' ? T.DoubleSide : T.FrontSide
@@ -173,7 +175,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       a.scale.value=Math.max(.7,canvas.height/670)
       stars.rotation.set(s.sky===2?1.06:.1,.15,phase)
     }
-    const pulse=1+beat*.14
+    const pulse=rigid ? 1 : 1+beat*.14
     const height=look?3.75:(s.layers-1)*s.spacing/100
     const size=special?5.9:Math.max(5.8,height+2.25)
     const aspect=w/h
@@ -190,7 +192,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     camera.updateProjectionMatrix()
     if(look){
       const sway=facingFront(s) && s.auto ? Math.sin(phase)*.16 : 0
-      u.orb.value=liquid.pose(look,s.form,phase,angle+sway,pitch,pulse,s.auto)
+      u.orb.value=liquid.pose(look,s.form,phase,angle+sway,pitch,pulse,s.auto,rigid)
     }
     if(special){
       feature.position.set(0,.1,-10)
@@ -242,7 +244,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       resize()
     },
     interact(x:number,y:number,strength:number,press:boolean){
-      if(!s.elastic || photo || suspended || exporting)return
+      if(!s.elastic || photo || suspended || exporting || rigidSurface(s))return
       const w=canvas.clientWidth,h=canvas.clientHeight
       const px=(x-.5)*span*w/h,py=(.5-y)*span
       if(Math.abs(px)>2.8||Math.abs(py)>2.9){held=false;body.release();return}
@@ -256,7 +258,10 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       if(photo){feature.geometry.userData.texture?.dispose();feature.geometry.dispose();feature.geometry=new T.BufferGeometry();photo=false;dirty=true}
     },
     hasPhoto(){return photo},
-    refresh(){dirty=true},
+    refresh(){
+      if(body.active && (!s.elastic || rigidSurface(s))){body.reset();held=false}
+      dirty=true
+    },
     reset(){body.reset();held=false;yaw=s.yaw;pitch=s.pitch;zoom=s.zoom;dirty=true},
     suspend(value:boolean){suspended=value;dirty=true},
     snapshot(): State { return {...s,yaw,pitch} },

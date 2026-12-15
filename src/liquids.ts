@@ -20,13 +20,13 @@ class Trefoil extends T.Curve<T.Vector3>{
 // order stays fixed, so even the largest adjacent beads clear one another.
 const radii=[.39,.14,.24,.46,.18,.31,.12,.42,.2]
 const place=new T.Matrix4()
-function orbitDrops(mesh:T.InstancedMesh,phase:number){
+function orbitDrops(mesh:T.InstancedMesh,phase:number,rigid:boolean){
   mesh.setMatrixAt(0,place.makeScale(1.08,1.08,1.08))
   radii.forEach((r,i)=>{
     const a=2*Math.PI*i/radii.length+phase
     const distance=1.72+.055*Math.sin(phase*2+i*3)
     const z=.4*Math.sin(a*2+phase)+.12*Math.sin(i+phase)
-    const size=r*(1+.06*Math.cos(phase*2+i))
+    const size=rigid?r:r*(1+.06*Math.cos(phase*2+i))
     mesh.setMatrixAt(i+1,place.makeScale(size,size,size)
       .setPosition(distance*Math.cos(a),distance*Math.sin(a),z))
   })
@@ -44,7 +44,7 @@ export function liquidModels(material:T.ShaderMaterial){
   root.add(solid)
   return {
     root,
-    pose(look:Liquid,form:number,phase:number,yaw:number,pitch:number,scale:number,auto:boolean){
+    pose(look:Liquid,form:number,phase:number,yaw:number,pitch:number,scale:number,auto:boolean,rigid:boolean){
       const name=look.name
       solid.visible=name!=='Drift'
       if(name==='Drift'){
@@ -55,7 +55,7 @@ export function liquidModels(material:T.ShaderMaterial){
           drops.frustumCulled=false
           root.add(drops)
         }
-        orbitDrops(drops,phase)
+        orbitDrops(drops,phase,rigid)
       }else if(name==='Halo'){
         solid.geometry=ring??=new T.TorusGeometry(1.34,.53,72,208)
       }else if(name==='Knot'){
@@ -95,6 +95,7 @@ vec3 unroll(vec3 p){
   vec3 v=pow(abs(d),vec3(blockShape.y));
   return d/pow(v.x+v.y+v.z,1./blockShape.y);
 }
+const float CROWN=${code('Crown')}.;
 const float MERCURY=${code('Mercury')}.;
 const float HALO=${code('Halo')}.;
 const float LOTUS=${code('Lotus')}.;
@@ -102,7 +103,6 @@ const float DRIFT=${code('Drift')}.;
 const float KNOT=${code('Knot')}.;
 const float FERRO=${code('Ferro')}.;
 vec3 sculpt(vec3 p){
-  if(orb==${code('Crown')}.)return p;
   if(orb==${code('Rose')}.){
     float r=length(p.xy);
     float open=.5+.5*sin(phase);

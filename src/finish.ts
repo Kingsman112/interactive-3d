@@ -20,6 +20,8 @@ float pressure(vec3 q){
 }
 ${liquidShader}
 vec3 surface(vec3 p){
+  // Preserve the facet planes used for refraction, even with liquid chrome.
+  if(orb==CROWN)return (modelMatrix*vec4(p,1.)).xyz;
   if(orb>.5)p=sculpt(p);
   vec3 q=(modelMatrix*vec4(p,1.)).xyz;
   vec2 delta=q.xy-cursor;

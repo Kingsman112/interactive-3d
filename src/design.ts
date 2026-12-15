@@ -42,6 +42,12 @@ export const finishes = [
   ['Citrus', '#ebfa69', '#087c62']
 ]
 export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble','Sapphire','Velvet','Magma']
+// Keep the saved elasticity setting for when the user returns to a soft finish.
+// Crown keeps its cut with any coating. A 3D name can share its underlying form ID.
+const rigidFinishes=new Set(['Diamond','Sapphire','Glass','Porcelain','Titanium','Chrome','Gold','Rose gold'])
+export function rigidSurface(s:State){
+  return (!s.name && liquidFor(s.form)?.name==='Crown') || rigidFinishes.has(materials[s.material])
+}
 export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
 export const cameras=['Manual','Orbit','Dolly','Crane']
 export const qualities=['Auto','Performance','Balanced','Ultra','Photo']

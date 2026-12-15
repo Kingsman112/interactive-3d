@@ -14,6 +14,7 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 - Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **5**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
 - Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes seventeen finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
 - Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
+- Drag Crown to turn the gemstone. It keeps its cut under every finish. Diamond, Sapphire, Glass, Porcelain and solid metal finishes also resist pressure. Fold in marble and Mercury in liquid chrome retain their touch response. Your Elasticity setting returns when you switch back.
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
 - Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
 

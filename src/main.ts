@@ -2,7 +2,7 @@ import {count} from "./activity"
 import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
-import {today,forms,liquidFor,defaultMaterial,opening,collection,adjacent,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {today,forms,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {foldEditor} from './fold-editor'
 import {creative} from './creative'
@@ -112,7 +112,7 @@ function start(){
     get('#geometry + hr').hidden=orb
     const natural=photo && !state.material
     get('#colors').hidden=get('#settings>.label').hidden=get('#colors + hr').hidden=natural
-    const labels=photo?['Depth','Parallax','']:special?['Depth','Wave','Thickness']:['Layers','Twist','Spacing']
+    const labels=photo?['Depth','Parallax','']:special?['Depth',rigidSurface(state)?'':'Wave','Thickness']:['Layers','Twist','Spacing']
     sliderLabels.forEach((el,i)=>{
       el.parentElement!.hidden=!labels[i]
       if(photo && i<2){
@@ -125,7 +125,7 @@ function start(){
     })
     get('#category').textContent=special?'CREATE':'FORM'
     get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Photo':forms[state.form]
-    get('#hint').textContent=photo?'Drag to tilt':orb?'Touch or hover to sculpt':'Drag to orbit'
+    get('#hint').textContent=photo?'Drag to tilt':orb && !rigidSurface(state) && state.elastic?'Touch or hover to sculpt':'Drag to orbit'
     const position=collection.indexOf(state.form)
     get('#counter').textContent=special?'':position<0?'ARCHIVE':String(position+1).padStart(2,'0')+' / '+collection.length
     get('#auto').setAttribute('aria-checked',String(state.auto))

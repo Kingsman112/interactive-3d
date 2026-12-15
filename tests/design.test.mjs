@@ -279,3 +279,30 @@ test('Gallery mirrors the picker and includes one example for each new finish',(
     assert.equal(readFileSync('public/art/'+slug+'.webp').toString('ascii',8,12),'WEBP')
   }
 })
+
+import {rigidSurface} from '../src/design.ts'
+
+test('Crown stays rigid under every coating, including high-elasticity saved links',()=>{
+  const crown=decode('#crown')
+  for(let material=0;material<materials.length;material++){
+    const restored=decode(encode({...crown,material,elastic:100}))
+    assert.equal(rigidSurface(restored),true,materials[material])
+    assert.equal(restored.elastic,100)
+  }
+  assert.equal(rigidSurface({...crown,name:'Mia',material:6}),false)
+})
+
+test('Hard surfaces resist pressure while marble Fold, liquid chrome and velvet stay soft',()=>{
+  const fold=opening()
+  fold.fold.inscription='Ava'
+  for(const name of ['Diamond','Sapphire','Glass','Porcelain','Titanium','Gold','Rose gold','Chrome']){
+    const material=materials.indexOf(name)
+    assert.equal(rigidSurface({...fold,material}),true,name)
+    assert.equal(rigidSurface({...decode('#mercury'),material}),true,name)
+  }
+  assert.equal(rigidSurface(decode('#diamond')),true)
+  for(const state of [fold,decode(encode(fold)),decode('#mercury'),decode('#rose'),decode('#ember')]){
+    assert.equal(rigidSurface(state),false)
+    assert.equal(state.elastic,100)
+  }
+})
