@@ -118,13 +118,13 @@ test('Quality starts conservatively on mobile and honors explicit device choices
   for(let i=1;i<=4;i++)assert.equal(chooseQuality(i,true,2,2),i)
 })
 
-import {forms,liquidFor,rocks,remix} from '../src/design.ts'
+import {forms,liquidFor,rocks,remix,collection as picker,adjacent,opening} from '../src/design.ts'
 
 test('The liquid collection preserves Mercury and all six designs round-trip with user edits',()=>{
   const collection=['Mercury','Halo','Lotus','Drift','Knot','Ferro']
   assert.deepEqual(forms.slice(5,11),collection)
   assert.equal(liquidFor(4),undefined)
-  assert.equal(liquidFor(14),undefined)
+  assert.equal(liquidFor(forms.length),undefined)
   const gallery=readFileSync('gallery.html','utf8')
   for(const [i,name] of collection.entries()){
     const slug=name.toLowerCase()
@@ -138,11 +138,11 @@ test('The liquid collection preserves Mercury and all six designs round-trip wit
       const custom={...s,material,colors:'aabbcc778899',speed:1.2,elastic:89}
       assert.deepEqual(decode(encode(custom)),custom)
     }
-    const shuffled=remix(()=>(s.form+.5)/forms.length)
+    const shuffled=remix(()=>(picker.indexOf(s.form)+.5)/picker.length)
     assert.equal(shuffled.form,s.form)
     assert.equal(shuffled.material,6)
   }
-  assert.equal(decode('#v3/14/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
+  assert.equal(decode('#v3/17/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
 })
 
 test('Liquid loops have periodic motion and preserve front-facing subjects',()=>{
@@ -150,7 +150,7 @@ test('Liquid loops have periodic motion and preserve front-facing subjects',()=>
     const s={...defaults(),form,speed:2.3}
     const end=loopPose(s,1)
     assert.equal(end.phase-s.phase,4*Math.PI)
-    const front=['Halo','Lotus','Drift','Knot'].includes(forms[form])
+    const front=['Halo','Lotus','Drift','Knot','Rose'].includes(forms[form])
     assert.equal(rocks(form),front)
     assert.equal(end.yaw,front?s.yaw:s.yaw+2*Math.PI)
     assert.equal(loopPose({...s,auto:false},1).yaw,s.yaw)
@@ -228,4 +228,54 @@ test('Stone-only settings round-trip, including maximum length Unicode lines',()
   assert.deepEqual(decode(encode(s)),s)
   s.fold.inscription=s.fold.caption='語'.repeat(24)
   assert.deepEqual(decode(encode(s)),s)
+})
+
+test('The picker opens on Fold, wraps in both directions and only offers one stack',()=>{
+  assert.deepEqual(opening(),decode('#fold'))
+  assert.deepEqual(picker.map(id=>forms[id]),['Fold','Crown','Rose','Ember','Mercury','Halo',
+    'Lotus','Drift','Knot','Ferro','Dew','Shell','Helix'])
+  assert.deepEqual(picker.filter(id=>!liquidFor(id)),[0])
+  let id=opening().form
+  for(const [i,form] of picker.entries()){
+    assert.equal(id,form)
+    assert.equal(adjacent(adjacent(id,-1),1),id)
+    assert.equal(remix(()=>(i+.5)/picker.length).form,id)
+    id=adjacent(id,1)
+  }
+  assert.equal(id,opening().form)
+  for(let day=0;day<365;day++)assert.ok(picker.includes(daily(day*86400000).form))
+})
+
+test('Archived tile URLs and old engraving IDs are stable',()=>{
+  for(const [i,slug] of ['afterglow','riptide','parade','equinox','canopy'].entries()){
+    const state=decode('#'+slug)
+    assert.equal(state.form,i)
+    assert.deepEqual(decode(encode(state)),state)
+    if(i){
+      assert.ok(!picker.includes(i))
+      assert.equal(adjacent(i,1),opening().form)
+      assert.equal(adjacent(i,-1),0)
+    }
+  }
+  const old=decode('#v4/13/4/32/210/12/10/1/1/118/-0.16/0.18/1.6032/1/13/0///0/1/65/100/100/100/Aurora/MMXXVI/171822/d6a655/225cad/0/0/0/1/92/0/3/60/0/100/100/5')
+  assert.equal(old.form,opening().form)
+  assert.equal(old.fold.inscription,'Aurora')
+  assert.equal(materials[old.material],'Marble')
+})
+
+test('Gallery mirrors the picker and includes one example for each new finish',()=>{
+  const html=readFileSync('gallery.html','utf8')
+  const links=Array.from(html.matchAll(/href="\.\/#(\w+)"/g),m=>m[1])
+  const designs=links.filter(slug=>slug!=='daily').map(slug=>decode('#'+slug))
+  assert.equal(links[1],'fold')
+  assert.deepEqual(designs.filter(s=>!s.name).map(s=>s.form),picker)
+  for(const [slug,finish] of [['crown','Sapphire'],['rose','Velvet'],['ember','Magma']]){
+    const s=decode('#'+slug)
+    assert.equal(materials[s.material],finish)
+    assert.equal(forms[s.form].toLowerCase(),slug)
+    assert.deepEqual(decode(encode(s)),s)
+    const custom={...opening(),material:s.material}
+    assert.deepEqual(decode(encode(custom)),custom)
+    assert.equal(readFileSync('public/art/'+slug+'.webp').toString('ascii',8,12),'WEBP')
+  }
 })

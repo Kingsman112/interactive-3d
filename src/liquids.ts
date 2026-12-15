@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {brilliant,rose} from './sculptures'
 import {liquids,rocks,type Liquid} from './design'
 
 type Name = Liquid['name']
@@ -37,6 +38,7 @@ export function liquidModels(material:T.ShaderMaterial){
   root.position.set(0,.13,-10)
   const sphere=new T.SphereGeometry(1.74,144,96)
   let ring:T.TorusGeometry|undefined,knot:T.TubeGeometry|undefined,drops:T.InstancedMesh|undefined
+  let crown:T.BufferGeometry|undefined,petals:T.BufferGeometry|undefined
   const solid=new T.Mesh<T.BufferGeometry>(sphere,material)
   solid.layers.enable(1)
   root.add(solid)
@@ -58,6 +60,15 @@ export function liquidModels(material:T.ShaderMaterial){
         solid.geometry=ring??=new T.TorusGeometry(1.34,.53,72,208)
       }else if(name==='Knot'){
         solid.geometry=knot??=new T.TubeGeometry(new Trefoil(),336,.355,48,true)
+      }else if(name==='Crown'){
+        if(!crown){
+          const cut=brilliant(material.uniforms.planes.value)
+          crown=cut.geo
+          material.uniforms.planeCount.value=cut.count
+        }
+        solid.geometry=crown
+      }else if(name==='Rose'){
+        solid.geometry=petals??=rose()
       }else solid.geometry=sphere
       if(drops)drops.visible=!solid.visible
       const rock=auto && rocks(form)
@@ -67,7 +78,7 @@ export function liquidModels(material:T.ShaderMaterial){
       return code(name)
     },
     dispose(){
-      sphere.dispose();ring?.dispose();knot?.dispose()
+      sphere.dispose();ring?.dispose();knot?.dispose();crown?.dispose();petals?.dispose()
       drops?.geometry.dispose();drops?.dispose()
     }
   }
@@ -91,6 +102,23 @@ const float DRIFT=${code('Drift')}.;
 const float KNOT=${code('Knot')}.;
 const float FERRO=${code('Ferro')}.;
 vec3 sculpt(vec3 p){
+  if(orb==${code('Crown')}.)return p;
+  if(orb==${code('Rose')}.){
+    float r=length(p.xy);
+    float open=.5+.5*sin(phase);
+    float tip=smoothstep(-.85,.6,p.z);
+    float flare=clamp(r*.45,0.,1.);
+    p.xy*=.81+.16*open+.022*cos(phase*2.+p.z*2.5);
+    p.z+=(.5-open)*flare*.77+tip*.035*cos(phase*2.+p.x*2.);
+    return p;
+  }
+  if(orb==${code('Ember')}.){
+    vec3 d=normalize(p);
+    float r=1.71+.096*sin(4.*d.x+phase)*cos(4.2*d.z-phase)*cos(d.y*3.);
+    r+=.14*sin(2.5*d.y+.8)*cos(3.3*d.x)+.07*sin(d.x*7.+d.z*3.)*cos(d.y*7.);
+    r+=.031*cos(d.x*19.+d.y*13.)*sin(d.z*18.-d.x*7.);
+    return d*(r+.035*sin(phase*2.));
+  }
   if(orb==MERCURY){
     vec3 d=normalize(p);
     float waves=sin(d.x*3.8+phase)*cos(d.y*4.1-phase)*cos(d.z*3.+phase);

@@ -151,6 +151,11 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     u.bend.value=s.twist/115
     u.beat.value=beat
     u.dark.value=Number(s.dark)
+    const side=look?.name==='Rose' ? T.DoubleSide : T.FrontSide
+    if(!photo && surface.side!==side){
+      surface.side=surfaces.depth.side=side
+      surface.needsUpdate=surfaces.depth.needsUpdate=true
+    }
     surface.transparent=s.material===1
     surface.depthWrite=s.material!==1
     scene.background=transparent?null:background.set(s.dark?'#101117':'#f4f3ef')

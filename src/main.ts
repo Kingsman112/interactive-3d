@@ -2,7 +2,7 @@ import {count} from "./activity"
 import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
-import {today,forms,liquidFor,defaultMaterial,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {today,forms,liquidFor,defaultMaterial,opening,collection,adjacent,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {foldEditor} from './fold-editor'
 import {creative} from './creative'
@@ -12,7 +12,7 @@ import {connectOutput} from './output'
 
 const get=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
 const canvas=get<HTMLCanvasElement>('canvas')
-const state=decode(location.hash) ?? defaults()
+const state=decode(location.hash) ?? opening()
 if(!supportsName(state.name))state.name=''
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 if(reduced)state.playing=false
@@ -126,7 +126,8 @@ function start(){
     get('#category').textContent=special?'CREATE':'FORM'
     get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Photo':forms[state.form]
     get('#hint').textContent=photo?'Drag to tilt':orb?'Touch or hover to sculpt':'Drag to orbit'
-    get('#counter').textContent=special?'':String(state.form+1).padStart(2,'0')+' / '+forms.length
+    const position=collection.indexOf(state.form)
+    get('#counter').textContent=special?'':position<0?'ARCHIVE':String(position+1).padStart(2,'0')+' / '+collection.length
     get('#auto').setAttribute('aria-checked',String(state.auto))
     const play=get('#play')
     play.innerHTML=icon(state.playing?'pause':'play')
@@ -139,22 +140,27 @@ function start(){
   }
   sync()
   function zoom(value:number){state.zoom=clamp(Math.round(value),50,200);sync()}
-  function form(index:number){
+  function form(id:number){
     const oldMaterial=defaultMaterial(state.form)
     const previous=state.name || view.hasPhoto()?undefined:liquidFor(state.form)
     if(state.name || view.hasPhoto()){view.clearPhoto();state.name=''}
-    state.form=(index+forms.length)%forms.length
+    state.form=id
     const liquid=liquidFor(state.form)
     if(liquid){
       if(!previous || state.material===oldMaterial)state.material=defaultMaterial(state.form)
       // Preserve visitor edits while following the collection's default looks.
       for(const key of ['finish','rig','camera'] as const){
-        if(previous && state[key]===previous[key])state[key]=liquid[key]
+        if(!previous || state[key]===previous[key])state[key]=liquid[key]
       }
       state.yaw=liquid.yaw
       state.pitch=liquid.pitch
       state.phase=liquid.phase
-    }else if(previous && state.material===oldMaterial)state.material=0
+    }else if(previous){
+      if(state.material===oldMaterial)state.material=0
+      if(state.finish===previous.finish)state.finish=5
+      if(state.camera===previous.camera)state.camera=0
+      if(state.rig===previous.rig)state.rig=0
+    }
     if(liquid?.name==='Fold' && (state.fold.inscription || state.fold.caption)){
       state.yaw=-.16;state.pitch=.18
     }
@@ -163,8 +169,8 @@ function start(){
     setHash(encode(state))
     sync()
   }
-  get('#prev').onclick=()=>form(state.form-1)
-  get('#next').onclick=()=>form(state.form+1)
+  get('#prev').onclick=()=>form(adjacent(state.form,-1))
+  get('#next').onclick=()=>form(adjacent(state.form,1))
   get('#minus').onclick=()=>zoom(state.zoom-10)
   get('#plus').onclick=()=>zoom(state.zoom+10)
   get('#auto').onclick=()=>{state.auto=!state.auto;sync()}
@@ -182,7 +188,7 @@ function start(){
   function setHash(value:string){
     history.replaceState(null,'',location.pathname+location.search+value)
   }
-  get('#reset').onclick=()=>{audio.stop();get<HTMLSelectElement>('#render-quality').value='0';get('#render-quality').dispatchEvent(new Event('change'));setHash('');load(defaults())}
+  get('#reset').onclick=()=>{audio.stop();get<HTMLSelectElement>('#render-quality').value='0';get('#render-quality').dispatchEvent(new Event('change'));setHash('');load(opening())}
   const challenge=get<HTMLDialogElement>('#challenge')
   get('#daily').onclick=()=>{get('#prompt').textContent=today();challenge.showModal()}
   get('#begin').onclick=()=>{challenge.close();count('daily');setHash('#daily');load(daily())}
@@ -196,7 +202,7 @@ function start(){
   get('.gallery-link').onclick=()=>{if(!view.hasPhoto())setHash(encode(view.snapshot()))}
   window.addEventListener('hashchange',()=>{
     document.querySelectorAll('dialog[open]').forEach(el=>(el as HTMLDialogElement).close())
-    load(decode(location.hash) ?? defaults())
+    load(decode(location.hash) ?? opening())
   },{signal})
   get('#full').onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen()
@@ -255,7 +261,7 @@ function start(){
     }
     if(e.target instanceof HTMLInputElement && key.startsWith('arrow'))return
     if(key===" "&&e.target instanceof HTMLButtonElement&&e.target.matches(":focus-visible"))return
-    if(/^[0-9]$/.test(key))form((Number(key)||10)-1)
+    if(/^[0-9]$/.test(key))form(collection[(Number(key)||10)-1])
     else if(key==='escape'){document.body.classList.remove('focus');if(compact.matches)panel(false)}
     else if(key.startsWith('arrow'))orbit(key==='arrowleft'?-.12:key==='arrowright'?.12:0,key==='arrowup'?-.12:key==='arrowdown'?.12:0)
     else{

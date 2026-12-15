@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {engravingShader, type engraving} from './engraving'
+import {studies} from './materials'
+import {maxPlanes} from './sculptures'
 import {code,liquidShader} from './liquids'
 import { studioLighting, type lighting } from './lighting'
 import type {SoftBody} from './motion'
@@ -107,6 +109,7 @@ float veins(vec3 p){
   }
   return abs(sin(2.*p.x*.003+f*2.6));
 }
+${studies}
 vec3 diamond(vec3 v,vec3 nrm){
   vec2 cut=vec2(local.x+local.z*.46,local.y+local.z*.27)*16.;
   cut+=.27*sin(cut.yx*1.32);
@@ -130,6 +133,8 @@ vec3 diamond(vec3 v,vec3 nrm){
 }
 void main(){
   vec3 N=normalize(n), V=normalize(cameraPosition-point);
+  if(orb==${code('Rose')}. && !gl_FrontFacing)N=-N;
+  if(orb==${code('Crown')}.)N=normalize(cross(dFdx(point),dFdy(point)));
   if(orb<.5 && style==6.){
     vec3 face=normalize(cross(dFdx(point),dFdy(point)));
     N=normalize(mix(N,face,.38));
@@ -176,6 +181,14 @@ void main(){
     }
     rough=.26+.12*streak;
   }
+  if(style==14.)rough=.096;
+  if(style==15.){
+    float rim=orb==${code('Rose')}.?photoUV.y:layer;
+    dye=mix(vec3(.049,.0003,.003),vec3(.51,.006,.023),pow(rim,3.));
+    dye*=mix(vec3(1.),accent+.35,.28);
+    rough=.72;
+  }
+  if(style==16.)rough=.52;
   rough=clamp(rough*gloss,.045,.9);
   float nv=max(dot(N,V),0.);
   vec3 R=reflect(-V,N);
@@ -199,6 +212,20 @@ void main(){
     vec3 nacre=.78+.22*cos(vec3(0.,2.,4.)+band);
     col=col*nacre+studio(R,.47)*nacre*.24+pow(1.-nv,2.)*.28;
   }
+  if(style==14.)col=sapphire(N,V,rough,orb==${code('Crown')}.)*(.78+.22*shade);
+  if(style==15.){
+    float edge=pow(1.-nv,3.);
+    float pile=.86+.14*hash(floor(local.xy*440.+local.z*115.));
+    float rim=orb==${code('Rose')}.?photoUV.y:layer;
+    float translucence=max(0.,dot(-N,light));
+    vec3 sheen=vec3(.64,.088,.11)*(edge+.1*translucence)*(.08+.92*rim);
+    float softness=smoothstep(.43,1.,rim);
+    float glint=orb==${code('Rose')}.?smoothstep(.975,1.,rim):0.;
+    float center=orb==${code('Rose')}.?smoothstep(.08,.65,length(local.xy)):1.;
+    vec3 diffuse=dye*(.25+.66*max(dot(light,N),0.)*shade+.28*rim);
+    col=(diffuse+sheen+glint*vec3(.16,.018,.021))*pile*(.07+.93*softness)*(.55+.45*center)+.11*min(col,vec3(.41,.065,.081));
+  }
+  if(style==16.)col=magma(local,N,V,shade,rough);
   if(style>=11.)col*=mix(vec3(1.),accent+.45,.16);
   if(style==0.)col=mix(col,col*dye*1.35,.25);
   if(style==1.){
@@ -219,6 +246,7 @@ export function coatings(rig:ReturnType<typeof lighting>,body:SoftBody,mark:Retu
   const uniforms={...mark.uniforms,...rig.uniforms,paint:{value:new T.Color()},base:{value:new T.Color()},last:{value:1},
     style:{value:0},phase:{value:0},beat:{value:0},dark:{value:0},height:{value:1},bend:{value:0},
     elastic:{value:1},orb:{value:0},gloss:{value:1},cursor:{value:new T.Vector2()},
+    planes:{value:Array.from({length:maxPlanes},()=>new T.Vector4(0,0,0,0))},planeCount:{value:0},
     springs:{value:body.positions},photoMap:{value:null as T.Texture|null}}
   const base={uniforms,vertexShader:vertex}
   return {

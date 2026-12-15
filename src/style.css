@@ -134,6 +134,9 @@ dialog label{display:block;margin:14px 0 6px;font-weight:650}
 .collection p{color:#595954;line-height:1.65}
 .intro p{max-width:485px;margin:0;font-size:16px}
 .works{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 24px}
+@media(min-width:1040px){
+ .collection main>.works{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 .works a{text-decoration:none;display:block}
 .works img{width:100%;height:auto;display:block;border-radius:18px;background:#f4f3ef;box-shadow:0 0 0 1px #deddd8;transition:transform .25s}
 .works a:hover img{transform:translateY(-5px)}

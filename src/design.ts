@@ -9,9 +9,20 @@ export const liquids = [
   {name:'Ferro',   finish:8, rig:2, camera:1, yaw:-.28, pitch:.22, phase:1.75},
   {name:'Dew',   material:11,finish:5,rig:1,camera:1,yaw:.14,pitch:.08,phase:.45},
   {name:'Shell', material:12,finish:7,rig:0,camera:3,yaw:-.2,pitch:.32,phase:.6},
-  {name:'Fold',  material:13,finish:4,rig:0,camera:1,yaw:-.55,pitch:.43,phase:.72}
+  {name:'Fold',  material:13,finish:4,rig:0,camera:1,yaw:-.55,pitch:.43,phase:.72},
+  {name:'Crown', material:14,finish:1,rig:0,camera:3,yaw:.41,pitch:.37,phase:2.27},
+  {name:'Rose',  material:15,finish:7,rig:0,camera:2,yaw:-.24,pitch:.32,phase:.93},
+  {name:'Ember', material:16,finish:0,rig:1,camera:1,yaw:.32,pitch:.28,phase:1.23}
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
+// Keep saved form IDs stable. Only these models appear in the picker and remixes.
+export const collection=['Fold','Crown','Rose','Ember','Mercury','Halo','Lotus','Drift',
+  'Knot','Ferro','Dew','Shell','Helix'].map(name=>forms.indexOf(name))
+export function adjacent(form:number,step:1|-1){
+  const i=collection.indexOf(form)
+  if(i<0)return collection[step===1 ? 0 : collection.length-1]
+  return collection[(i+step+collection.length)%collection.length]
+}
 export function defaultMaterial(form:number){
   const look=liquidFor(form)
   return look ? ('material' in look ? look.material : 6) : 0
@@ -21,7 +32,7 @@ export const liquidFor=(form:number):Liquid|undefined=>liquids[form-stacks.lengt
 // Broad, front-facing forms rock through a smaller arc so their openings stay visible.
 export function rocks(form:number){
   const name=liquidFor(form)?.name
-  return name==='Halo'||name==='Lotus'||name==='Drift'||name==='Knot'
+  return name==='Halo'||name==='Lotus'||name==='Drift'||name==='Knot'||name==='Rose'
 }
 export const finishes = [
   ['Tangerine', '#fa6026'], ['Cobalt', '#426ceb'], ['Sage', '#829d80'],
@@ -30,7 +41,7 @@ export const finishes = [
   ['Bloom', '#ffa599', '#7221c5'], ['Dusk', '#bcbcff', '#242568'],
   ['Citrus', '#ebfa69', '#087c62']
 ]
-export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble']
+export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble','Sapphire','Velvet','Magma']
 export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
 export const cameras=['Manual','Orbit','Dolly','Crane']
 export const qualities=['Auto','Performance','Balanced','Ultra','Photo']
@@ -92,13 +103,16 @@ const presets = new Map<string, Partial<State>>([
   ['paper', {form: 0, finish: 4, layers: 16, twist: 130, spacing: 22, yaw: .55, pitch: .55}]
 ])
 
+export function opening(){return decode('#fold')!}
+
 export function remix(random = Math.random): State {
   const pick = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))
   const layers = pick(17, 48)
-  const form=pick(0, forms.length - 1)
+  const form=collection[pick(0,collection.length-1)]
   return {...defaults(), form, material:defaultMaterial(form), finish: pick(0, finishes.length - 1),
     layers, twist: pick(12, 97) * 5, spacing: Math.max(9, Math.min(23, Math.round(pick(335, 525) / layers))),
-    yaw: random() * (rocks(form)?.5:Math.PI), pitch: pick(12, 60) / 100, phase: random() * Math.PI * 2}
+    yaw: random() * (rocks(form)?.5:Math.PI), pitch: pick(12, 60) / 100, phase: random() * Math.PI * 2,
+    dark:!!liquidFor(form)}
 }
 
 // All visitors get the same starting point for a UTC day.

@@ -8,8 +8,11 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 
 ## Try the studio
 
-- Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **6**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
-- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes fourteen finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
+- The studio and gallery start with [Fold](https://kingsman112.github.io/interactive-3d/#fold). Press **1** to reach it or **Reset** to return to the original white marble. Select **Engrave** to personalize the stone.
+- Press **2** for [Crown](https://kingsman112.github.io/interactive-3d/#crown), **3** for [Rose](https://kingsman112.github.io/interactive-3d/#rose) or **4** for [Ember](https://kingsman112.github.io/interactive-3d/#ember). Try Sapphire, Velvet and Magma on other shapes in **Effects → Material**.
+- [Helix](https://kingsman112.github.io/interactive-3d/#afterglow) is the one tile sample. Old Ripple, Orbit, Spindle and Wave links and presets still open. The arrows, Shuffle and daily remixes use the current collection.
+- Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **5**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
+- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes seventeen finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
 - Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
 - Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
@@ -75,14 +78,14 @@ For a public entry, use **Share → Submit to the community on GitHub** and conf
 
 Or pick a design to edit now.
 
-| [Afterglow](https://kingsman112.github.io/interactive-3d/#afterglow) | [Riptide](https://kingsman112.github.io/interactive-3d/#riptide) | [Parade](https://kingsman112.github.io/interactive-3d/#parade) |
+| [Crown](https://kingsman112.github.io/interactive-3d/#crown) | [Rose](https://kingsman112.github.io/interactive-3d/#rose) | [Ember](https://kingsman112.github.io/interactive-3d/#ember) |
 | --- | --- | --- |
-| [![Solar helix](public/art/afterglow.webp)](https://kingsman112.github.io/interactive-3d/#afterglow) | [![Lagoon ripple](public/art/riptide.webp)](https://kingsman112.github.io/interactive-3d/#riptide) | [![Bloom orbit](public/art/parade.webp)](https://kingsman112.github.io/interactive-3d/#parade) |
+| [![Brilliant cut sapphire](public/art/crown.webp)](https://kingsman112.github.io/interactive-3d/#crown) | [![Unfurling red velvet petals](public/art/rose.webp)](https://kingsman112.github.io/interactive-3d/#rose) | [![Magma under black basalt](public/art/ember.webp)](https://kingsman112.github.io/interactive-3d/#ember) |
 
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Press **[** or **]** to switch between all fourteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
+- Press **[** or **]** to switch between all thirteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -109,6 +112,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 - `src/lighting.ts` and `src/finish.ts` implement GGX lighting, Fresnel, procedural softbox reflections, shadow mapping and simulated crystal facets. Photo mode combines jittered light and camera samples. These are real-time shading approximations.
 - `src/engraving.ts` fits the text into a local mask and shades its bevels using the deformed Fold surface. The depth is a lighting effect. Local typefaces include Cormorant Garamond and Dancing Script under the SIL Open Font License in [public/licenses](public/licenses/).
 - `src/liquids.ts` builds the ring and trefoil on first use, draws the droplets with instancing and defines the periodic surface displacements for all six chrome forms.
+- `src/sculptures.ts` builds the convex sapphire and seven whorls of curved rose petals. `src/materials.ts` traces refraction and internal reflections against the gemstone facets and shades lava along warped cell boundaries.
 - `src/motion.ts` advances a coupled spring chain in fixed 1/120 second steps and provides periodic camera paths for previews and exports.
 - `src/photo.ts` and `src/depth.worker.ts` run Depth Anything V2 Small locally via ONNX Runtime Web. The first AI-assisted photo requests about 38 MB from this site. The worker terminates after inference or cancellation. An edge-aware filter and a perspective-corrected textured mesh preserve the source framing. Brightness relief remains an option for browsers without WebAssembly SIMD.
 - `src/library.ts` saves validated, versioned design settings in local storage. Photos and audio are excluded.
@@ -116,7 +120,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 - `src/objects.ts` constructs lettering from local Manrope outlines, and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
 - `src/encode.ts` samples a complete cycle at fixed timestamps, encodes locally with WebCodecs or gifenc and packages video via mp4-muxer or webm-muxer.
 - `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
-- `gallery.html` links directly to twenty designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+- `gallery.html` links directly to sixteen designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
 
 ## Bundled depth assets
 
