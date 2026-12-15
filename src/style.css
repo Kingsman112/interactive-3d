@@ -1,0 +1,75 @@
+@import '@fontsource-variable/manrope/index.css';
+*{box-sizing:border-box}
+:root{font:14px 'Manrope Variable',sans-serif;color:#21211f;background:#f4f3ef;--line:#deded8;--accent:#ef5722}
+body,h1,h2{margin:0}
+header,nav,footer,.label,h2,small,#colors,button{display:flex;align-items:center}
+header{height:80px;padding:0 3.5vw;border-bottom:1px solid var(--line);gap:12px}
+strong{font-size:26px;letter-spacing:-1.3px;font-weight:800}
+header span{border-left:1px solid #cccac5;margin-left:8px;padding-left:20px;color:#666660;font-weight:550}
+button{cursor:pointer;color:inherit;background:none;border:0;justify-content:center;font:inherit;font-weight:650;gap:9px;padding:0;height:40px;min-width:40px;border-radius:50px;transition:background .18s,transform .18s}
+button:hover{background:#0000000a}button:active{transform:scale(.93)}button:disabled{opacity:.35;cursor:default}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#help{margin-left:auto}#help svg{width:22px;height:22px}
+#reset,#export{border:1px solid #d3d2cd;padding:0 18px}
+#export,#play{color:white;background:#21211f;border-color:transparent}
+#export:hover,#play:hover{background:#454540}
+main{position:relative;height:calc(100dvh - 80px);min-height:580px;overflow:hidden}
+#stage{position:absolute;inset:0 12% 4% 0}
+canvas{width:100%;height:100%;cursor:grab;touch-action:none;outline-offset:-4px}canvas:active{cursor:grabbing}
+#loading{position:absolute;inset:46% 0 auto;text-align:center}
+section,aside,nav,footer{position:absolute}
+section{top:7%;left:4%;pointer-events:none}
+small{gap:9px;font-size:11px;font-weight:800;letter-spacing:1.6px}
+i{background:var(--accent);width:8px;height:8px;border-radius:50%}
+h1{font-size:clamp(50px,5.4vw,94px);font-weight:600;line-height:1.15;letter-spacing:-.065em;margin:10px 0 22px}
+section button{display:inline-flex;border:1px solid #cbc9c4;margin-right:6px;pointer-events:auto}
+aside,nav,dialog{background:#ffffffed;border:1px solid #e5e4df;box-shadow:0 8px 26px #38322009,0 2px 4px #38322006;border-radius:22px}
+aside{right:3.5%;top:48%;transform:translateY(-50%);width:276px;padding:20px 24px 28px}
+h2,.label,#colors{justify-content:space-between}
+h2{font-weight:750;font-size:18px;letter-spacing:-.6px}
+#collapse{margin-right:-10px}
+.label{font-weight:650;margin:21px 0 12px;font-size:14px}
+output{font-variant-numeric:tabular-nums;color:#686862;font-size:13px;font-weight:550}
+#colors{padding:3px}
+#colors button{min-width:32px;height:32px;background:var(--paint);box-shadow:inset 0 1px 3px #0001}
+#colors button:hover{transform:scale(1.1)}
+#colors [aria-pressed=true]{outline:1.6px solid #282824;outline-offset:3px}
+hr{border:none;border-top:1px solid #e9e8e4;margin:25px 0 20px}
+input{display:block;width:100%;height:18px;margin:0;appearance:none;background:linear-gradient(to right,#242421 var(--value),#e7e6e2 var(--value)) center/100% 4px no-repeat;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:#242421}
+input::-moz-range-thumb{background:#242421;border:none;border-radius:50%}
+#auto{background:#cacac6;min-width:38px;height:22px}
+#auto:before{content:'';background:white;width:16px;height:16px;border-radius:100%;transform:translateX(-8px);transition:.2s}
+#auto[aria-checked=true]{background:var(--accent)}
+#auto[aria-checked=true]:before{transform:translateX(8px)}
+nav{bottom:4%;left:44%;transform:translateX(-50%);padding:7px;gap:3px;border-radius:60px}
+b{width:1px;height:20px;background:var(--line);margin:0 7px}
+#zoom{min-width:44px;text-align:center;font-weight:700;color:inherit}
+footer{bottom:calc(4% + 17px);left:4%;gap:8px;color:#666660;font-weight:550;font-size:13px;pointer-events:none}
+em{font-style:normal}
+dialog{padding:28px;width:min(420px,94vw);line-height:1.65;color:inherit}
+dialog button{float:right}dialog::backdrop{background:#25242144}
+@media(max-width:1100px){aside{width:244px;padding:16px 20px 20px;right:2%}#stage{right:18%}nav{left:41%}footer{display:none}}
+@media(max-width:960px),(max-height:690px){
+header{height:64px;gap:6px}header span{display:none}header img{width:29px}strong{font-size:22px}
+#reset{font-size:0;padding:0;gap:0;border:none}#export{padding:0 13px;font-size:12px}
+main{height:calc(100dvh - 64px);min-height:340px}
+#stage{inset:7% 0 6%}
+section{top:22px}h1{font-size:38px;margin:6px 0 12px}small{font-size:10px}
+aside{top:16px;right:4%;transform:none;padding:10px 20px 20px;max-height:calc(100% - 94px);overflow:auto;z-index:1}
+aside:has([hidden]){padding:4px 15px;width:auto}h2{font-size:15px;gap:10px}
+nav{left:50%;bottom:16px}
+}
+@media(max-width:520px){#stage{inset:16% 0 10%}aside:has([hidden]) h2{font-size:0;gap:0}#collapse{margin:0}aside:has([hidden]){padding:2px}}
+@media(max-width:360px){#export{font-size:0;gap:0;padding:0}}
+.focus header,.focus section,.focus aside,.focus footer{display:none}.focus main{height:100dvh}.focus #stage{right:0}.focus nav{left:50%}
+@media(max-width:1100px) and (min-width:961px) and (min-height:691px){
+ #stage{right:22%}nav{left:39%}
+}
+@media(max-height:520px){
+ main{min-height:0}
+ #stage{inset:0 0 17%}
+ nav{bottom:5px;padding:3px}
+ section{top:10px}
+ h1{font-size:28px}
+}

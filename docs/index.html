@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forma — Kinetic Studio</title>
+<link rel="icon" href="./mark.svg">
+  <script type="module" crossorigin src="./assets/index-DvNEDp6U.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/webgl-BudV_7OO.js">
+  <link rel="modulepreload" crossorigin href="./assets/renderer-6p7hXs9d.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-BXwNFsh4.css">
+</head>
+<body>
+<header>
+<img src="./mark.svg" width="36" alt=""><strong>Forma</strong><span>Kinetic Studio</span>
+<button id="help" title="Help and keyboard shortcuts" data-icon="help"></button>
+<button id="reset" title="Restore defaults (R)" data-icon="reset">Reset</button>
+<button id="export" data-icon="download">Export PNG</button>
+</header>
+<main>
+<div id="stage"><canvas tabindex="0" aria-label="3D sculpture. Drag to orbit or use arrow keys."></canvas>
+<div id="loading">Initializing studio…</div></div>
+<section>
+<small><i></i>FORM <span id="counter">01 / 05</span></small>
+<h1 aria-live="polite">Helix</h1>
+<button id="prev" title="Previous form" data-icon="left"></button>
+<button id="next" title="Next form" data-icon="right"></button>
+</section>
+<aside>
+<h2>Parameters<button id="collapse" title="Toggle parameters" aria-expanded="true" data-icon="adjust"></button></h2>
+<div id="settings">
+<div class="label">Finish <output id="finish"></output></div>
+<div id="colors"></div>
+<hr>
+<div id="geometry"></div>
+<hr>
+<div class="label">Auto-rotate<button id="auto" aria-label="Auto-rotate" role="switch"></button></div>
+<div id="motion"></div>
+</div>
+</aside>
+<nav aria-label="View">
+<button id="play" title="Pause motion (Space)"></button><b></b>
+<button id="minus" title="Zoom out" data-icon="minus"></button><output id="zoom"></output><button id="plus" title="Zoom in" data-icon="plus"></button><b></b>
+<button id="full" title="Fullscreen (F)" data-icon="full"></button>
+</nav>
+<footer data-icon="mouse">Drag to orbit <em>·</em> Scroll to zoom</footer>
+</main>
+<dialog><button title="Close" data-icon="close"></button><h2>Studio guide</h2>
+<p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
+<p>Choose a form with the arrows beside its name or use keys 1–5. Adjust its layers and finish, then export the current view as a PNG.</p>
+<p>Space pauses all motion. Auto-rotate controls the camera spin independently of the sculpture’s movement.</p>
+<p>F &nbsp; Fullscreen &nbsp; · &nbsp; R &nbsp; Reset &nbsp; · &nbsp; Esc &nbsp; Close</p></dialog>
+</body></html>
