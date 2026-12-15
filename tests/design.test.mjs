@@ -65,3 +65,55 @@ test('Loop starts and ends at equivalent angles with spin on and off',()=>{
     }
   }
 })
+
+import { SoftBody, cameraPath, chooseQuality } from '../src/motion.ts'
+import { materials, cameras } from '../src/design.ts'
+
+test('All studio looks and cinematic controls survive sharing and reject unsafe ranges',()=>{
+  for(let material=0;material<materials.length;material++){
+    const s={...defaults(),material,form:5,rig:2,camera:3,elastic:42,travel:75,gloss:123,exposure:87}
+    const url=encode(s)
+    assert.ok(url.startsWith('#v3/'))
+    assert.deepEqual(decode(url),s)
+    for(const [index,value] of [[18,'9'],[19,'5'],[20,'101'],[21,'-1'],[22,'NaN'],[23,'300'],[14,'99']]){
+      const parts=url.split('/')
+      parts[index]=value
+      assert.equal(decode(parts.join('/')),null)
+    }
+  }
+  assert.equal(decode('#v2/0/2/25/45/11/10/0/1/100/0/0/0/1/2/1//Forma').name,'Forma')
+})
+
+test('Camera paths move, close on the exact pose and honor the travel slider',()=>{
+  for(let mode=1;mode<cameras.length;mode++){
+    const a=cameraPath(mode,.2,75),b=cameraPath(mode,.2+2*Math.PI,75)
+    assert.ok(a.every((v,i)=>Math.abs(v-b[i])<1e-12))
+    assert.notDeepEqual(a,cameraPath(mode,2.2,75))
+    assert.deepEqual(cameraPath(mode,.2,0),[0,0,1])
+  }
+})
+
+test('Short taps, pressure, rapid input and tab jumps produce bounded motion that settles',()=>{
+  const body=new SoftBody()
+  body.push(0,0,1)
+  body.release()
+  body.advance(.05,false)
+  assert.ok(body.positions[16]>.01)
+  for(let i=0;i<480;i++){
+    body.push(i%2,Math.sin(i*.1),1.3)
+    body.advance(i%30?1/60:60,true)
+    assert.ok(body.positions.every(n=>Number.isFinite(n) && Math.abs(n)<4))
+  }
+  body.release()
+  for(let i=0;i<420;i++)body.advance(1/60,false)
+  assert.equal(body.active,false)
+  assert.ok(body.positions.every(v=>v===0))
+})
+
+test('Quality starts conservatively on mobile and honors explicit device choices',()=>{
+  assert.equal(chooseQuality(0,true,16,8),1)
+  assert.equal(chooseQuality(0,false,16,2),1)
+  assert.equal(chooseQuality(0,false,8,8),2)
+  assert.equal(chooseQuality(0,false,16,8),3)
+  for(let i=1;i<=4;i++)assert.equal(chooseQuality(i,true,2,2),i)
+})

@@ -1,77 +1,170 @@
 import * as T from 'three'
+import { studioLighting, type lighting } from './lighting'
+import type {SoftBody} from './motion'
 
-// Shared lighting for instanced plates, extruded type and vertex-colored reliefs.
-export function coating(photo=false){
-  return new T.ShaderMaterial({
-    defines:photo ? {RELIEF:1} : {},
-    uniforms:{paint:{value:new T.Color()},base:{value:new T.Color()},last:{value:0},
-      style:{value:0},height:{value:1},phase:{value:0},beat:{value:0},dark:{value:0},bend:{value:0}},
-    vertexShader:`
-      varying vec3 n,point,albedo;
-      varying float cap,layer;
-      uniform float last,height,phase,beat,bend;
-      #ifdef RELIEF
-        attribute vec3 tint;
-      #endif
-      void main(){
-        albedo=vec3(1.);
-        vec3 p=position;
-        #ifdef USE_INSTANCING
-          mat3 m=mat3(instanceMatrix);
-          n=normalMatrix*m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
-          layer=float(gl_InstanceID)/last;
-          cap=float(float(gl_InstanceID)==last);
-          p=(instanceMatrix*vec4(p,1.)).xyz;
-        #else
-          n=normalMatrix*normal;
-          layer=clamp(.5+p.y/height,0.,1.);
-          cap=1.;
-          #ifdef RELIEF
-            albedo=tint;
-            p.z+=sin(phase+p.x*bend+p.y*2.)*(.04+beat*.1);
-          #else
-            p.y+=sin(phase+p.x*bend)*(.058+beat*.12);
-          #endif
-        #endif
-        point=(modelViewMatrix*vec4(p,1.)).xyz;
-        gl_Position=projectionMatrix*vec4(point,1.);
-      }`,
-    fragmentShader:`
-      varying vec3 n,point,albedo;
-      varying float cap,layer;
-      uniform vec3 paint,base;
-      uniform float style,phase,beat,dark;
-      void main(){
-        vec3 N=normalize(n);
-        vec3 L=normalize(vec3(-.8,.85,.55));
-        float diffuse=max(dot(N,L),0.);
-        float occ=mix(1.-.86*smoothstep(.45,.95,N.y),1.,cap);
-        float spec=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),28.);
-        float rim=pow(1.-clamp(N.z,0.,1.),3.);
-        vec3 dye=mix(base,paint,layer);
-        #ifdef RELIEF
-          dye=albedo*mix(vec3(1.),dye,.15);
-          diffuse=.64+diffuse*.46;
-        #endif
-        vec3 col=dye*(vec3(.32,.19,.15)+diffuse*1.13+rim*.38)*occ;
-        col+=vec3(1.,.85,.68)*(.28*spec+.055*rim)*occ;
-        float alpha=1.;
-        vec3 R=reflect(vec3(0.,0.,-1.),N);
-        float band=R.y+.18*sin(point.x*2.+phase)+point.y*.11;
-        float light=exp(-pow(abs(band-.6)*6.,2.))+exp(-pow(abs(band+.4)*14.,2.));
-        if(style==1.){
-          col=dye*(.52+diffuse*.7)+vec3(.37,.52,.69)*(light+rim*2.)+spec;
-          alpha=clamp(.36+.62*rim+.42*light+.4*spec,.34,.95);
-        }else if(style==2.){
-          float env=.065+.55*smoothstep(.01,.055,band)+light*1.55+.19*cos(band*18.);
-          col=mix(dye,vec3(.92),.36)*max(.055,env)*occ+vec3(.6,.76,1.)*(spec+rim*.53);
-        }else if(style==3.){
-          float glow=rim+spec+.6*pow(abs(N.y),2.);
-          col=dye*(.55+glow*2.+.24*sin(layer*13.-phase*2.))*occ+vec3(.34)*glow;
-        }
-        col+=dark*(vec3(.16,.34,.77)*rim*.67+vec3(.04,.02,.01)*diffuse);
-        gl_FragColor=vec4(col*(1.+beat*.46),alpha);
-        #include <colorspace_fragment>
-      }`
-  })
+const vertex=`
+varying vec3 n,point,local;
+varying vec2 photoUV;
+varying float cap,layer;
+uniform float last,height,phase,beat,bend,orb,style,elastic;
+uniform vec2 cursor;
+uniform float springs[32];
+float pressure(vec3 q){
+  float band=clamp((q.y/5.+.5)*31.,0.,30.999);
+  int i=int(band);
+  return mix(springs[i],springs[i+1],fract(band))*elastic;
+}
+vec3 surface(vec3 p){
+  if(orb>.5){
+    vec3 d=normalize(p);
+    float waves=sin(d.x*3.8+phase)*cos(d.y*4.1-phase)*cos(d.z*3.+phase);
+    p=d*(1.74+.27*waves+.12*sin(d.z*5.+phase*2.)+.08*cos(d.x*4.+phase));
+  }
+  vec3 q=(modelMatrix*vec4(p,1.)).xyz;
+  vec2 delta=q.xy-cursor;
+  float force=pressure(q);
+  float radial=exp(-2.*delta.x*delta.x);
+  q.xy+=force*(.06*cursor+.19*delta*radial);
+  q.z-=force*.52*radial;
+  if(style==6.)q.z+=.11*sin(q.x*2.1+q.y*1.5+phase)*cos(q.y*3.-phase);
+  return q;
+}
+void main(){
+  vec3 p=position;
+  local=position;
+  photoUV=uv;
+  #ifdef USE_INSTANCING
+    mat3 m=mat3(instanceMatrix);
+    n=mat3(modelMatrix)*m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
+    layer=float(gl_InstanceID)/last;
+    cap=float(float(gl_InstanceID)==last);
+    p=(instanceMatrix*vec4(p,1.)).xyz;
+  #else
+    n=mat3(modelMatrix)*normal;
+    layer=clamp(.5+p.y/height,0.,1.);
+    cap=1.;
+    #ifdef RELIEF
+      p.xy*=1.-p.z*length(modelMatrix[2].xyz)/13.;
+    #else
+      if(orb<.5)p.z+=bend*.045*sin(phase+p.x*2.5);
+    #endif
+  #endif
+  #ifdef RELIEF
+    point=(modelMatrix*vec4(p,1.)).xyz;
+    if(style==6.)point.z+=.11*sin(point.x*2.1+point.y*1.5+phase)*cos(point.y*3.-phase);
+  #else
+  point=surface(p);
+  if(orb>.5){
+    vec3 d=normalize(position);
+    vec3 u=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));
+    vec3 v=cross(d,u);
+    // Differentiate the deformed sphere along its two tangents, including touch.
+    n=normalize(cross(surface(p+u*.003)-point,surface(p+v*.003)-point));
+  }else{
+    vec2 delta=point.xy-cursor;
+    n.xy-=pressure(point)*exp(-2.*delta.x*delta.x)*delta*1.6;
+    if(style==6.)n.xy+=.16*vec2(sin(point.x*2.1+point.y*1.5+phase),cos(point.x*2.-phase+point.y*2.));
+  }
+  #endif
+  gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+}`
+
+const fragment=`
+varying vec3 n,point,local;
+varying float cap,layer;
+varying vec2 photoUV;
+uniform vec3 paint,base;
+uniform float style,phase,beat,dark,orb,gloss;
+uniform sampler2D photoMap;
+`+studioLighting+`
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec3 diamond(vec3 v,vec3 nrm){
+  vec2 cut=vec2(local.x+local.z*.46,local.y+local.z*.27)*16.;
+  cut+=.27*sin(cut.yx*1.32);
+  vec2 id=floor(cut);
+  float flip=step(fract(cut.x),fract(cut.y));
+  float h=hash(id+flip*113.9);
+  float h2=hash(id+33.+flip*3.);
+  vec3 facet=normalize(nrm+vec3(h-.5,h2-.5,0.)*1.52);
+  vec3 inside=refract(-v,facet,1./2.417);
+  vec3 exitRay=reflect(inside,normalize(vec3(h2-.55,h-.52,.36)));
+  vec3 ray=reflect(-v,facet);
+  vec3 lightA=studio(ray,.047);
+  vec3 lightB=studio(exitRay,.06);
+  if(detail>.5){
+    lightB.r=studio(normalize(exitRay+vec3(.038,.023,0.)),.04).r;
+    lightB.b=studio(normalize(exitRay-vec3(.046,.04,0.)),.04).b;
+  }
+  float glint=pow(max(dot(ray,light),0.),130.);
+  vec3 stone=.65*lightB+.44*lightA;
+  return stone*vec3(.87,.97,1.19)*(.13+1.38*h)+glint*6.+.3*pow(1.-abs(dot(nrm,v)),3.);
+}
+void main(){
+  vec3 N=normalize(n), V=normalize(cameraPosition-point);
+  if(orb<.5 && style==6.){
+    vec3 face=normalize(cross(dFdx(point),dFdy(point)));
+    N=normalize(mix(N,face,.38));
+  }
+  #if !defined(USE_INSTANCING) && !defined(RELIEF)
+    if(orb<.5 && (style==4. || style==7. || style==8.)){
+      N=normalize(N+vec3(.035*sin(local.x*3.),.35*(layer-.5)+.04*local.x,0.));
+    }
+  #endif
+  vec3 dye=mix(base,paint,layer);
+  #ifdef RELIEF
+    vec3 texel=texture2D(photoMap,photoUV).rgb;
+    if(style==0.){
+      float shading=.9+.11*max(0.,dot(N,light))+.05*N.z;
+      gl_FragColor=vec4(texel*shading*exposure*mix(vec3(1.),tint,.26),1.);
+      #include <colorspace_fragment>
+      return;
+    }
+    dye=mix(texel,dye,.2);
+  #endif
+  vec3 accent=dye;
+  float metal=0.;
+  float rough=.39;
+  float alpha=1.;
+  if(style==2. || style==6.){metal=1.;rough=style==2.?.16:.075;dye=mix(vec3(.86,.89,.96),dye,.15);}
+  if(style==4.){metal=1.;rough=.19;dye=vec3(1.,.57,.125);}
+  if(style==7.){metal=1.;rough=.25;dye=vec3(.98,.47,.31);}
+  if(style==8.){metal=.92;rough=.33;dye=vec3(.39,.42,.47);}
+  if(style==9.){rough=.17;dye=mix(vec3(.9,.87,.8),dye,.19);}
+  if(style==10.){metal=.68;rough=.21;dye=.5+.46*cos(vec3(1.,3.,5.)+dot(N,V)*9.+layer*3.);}
+  rough=clamp(rough*gloss,.045,.9);
+  float nv=max(dot(N,V),0.);
+  vec3 R=reflect(-V,N);
+  float occlusion=mix(1.-.61*smoothstep(.4,.95,N.y),1.,cap);
+  float shade=visibility(point,N);
+  vec3 reflected=studio(R,rough)*fresnel(mix(vec3(.04),dye,metal),nv);
+  vec3 direct=lamp(V,N,light,power,dye,metal,rough)*(.22+.78*shade);
+  vec3 fill=lamp(V,N,normalize(vec3(.92,.2,.4)),tint*.78,dye,metal,rough);
+  vec3 rim=lamp(V,N,normalize(vec3(.35,.66,-.78)),vec3(1.75,1.8,2.05),dye,metal,rough);
+  vec3 col=(direct+fill+rim+dye*(1.-metal)*(.19+.08*N.y)+reflected)*occlusion;
+  if(detail>1.5)col+=studio(normalize(R+vec3(.13,.02,.03)),rough)*.09*(.3+metal);
+  if(style==0.)col=mix(col,col*dye*1.35,.25);
+  if(style==1.){
+    vec3 transmitted=studio(refract(-V,N,.67),.1);
+    col=transmitted*mix(dye,vec3(1.),.22)+reflected+direct*.3;
+    alpha=clamp(.27+pow(1.-nv,2.)+.18*length(reflected),.3,.94);
+  }
+  if(style==3.)col=dye*(.48+1.83*pow(1.-nv,2.)+.28*sin(layer*13.-phase*2.))+reflected;
+  if(style==5.)col=diamond(V,N)*(.7+.3*shade);
+  if(style==4. || style==5. || style==7. || style==8. || style==10.)
+    col*=mix(vec3(1.),.45+accent,style==5.?.29:.19);
+  gl_FragColor=vec4(film(col*(1.+beat*.4)),alpha);
+  #include <colorspace_fragment>
+}`
+
+export function coatings(rig:ReturnType<typeof lighting>,body:SoftBody){
+  const uniforms={...rig.uniforms,paint:{value:new T.Color()},base:{value:new T.Color()},last:{value:1},
+    style:{value:0},phase:{value:0},beat:{value:0},dark:{value:0},height:{value:1},bend:{value:0},
+    elastic:{value:1},orb:{value:0},gloss:{value:1},cursor:{value:new T.Vector2()},
+    springs:{value:body.positions},photoMap:{value:null as T.Texture|null}}
+  const base={uniforms,vertexShader:vertex}
+  return {
+    standard:new T.ShaderMaterial({...base,fragmentShader:fragment}),
+    photo:new T.ShaderMaterial({...base,fragmentShader:fragment,side:T.DoubleSide,defines:{RELIEF:1}}),
+    depth:new T.ShaderMaterial({...base,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',colorWrite:false})
+  }
 }

@@ -4,7 +4,28 @@
 
 **[Open the studio](https://kingsman112.github.io/interactive-3d/)** · [Try today's remix](https://kingsman112.github.io/interactive-3d/#daily) · [Explore the gallery](https://kingsman112.github.io/interactive-3d/gallery.html) · [Watch the 9-second demo](https://kingsman112.github.io/interactive-3d/forma-demo.mp4)
 
-Make a moving sculpture, [animate a name](https://kingsman112.github.io/interactive-3d/#nova), or turn a photo into a relief. Drag to orbit, pick two colors in **Effects**, or press **S** to shuffle. Try chrome, glass, neon and satin with a galaxy or a star field. Creation and export run locally in your browser without an account.
+Make a moving sculpture, [animate a name](https://kingsman112.github.io/interactive-3d/#nova), or give a photo depth and parallax. Drag to orbit, pick two colors in **Effects**, or press **S** to shuffle. Try chrome, glass, neon and satin with a galaxy or a star field. Creation and export run locally in your browser without an account.
+
+## Try the studio
+
+- Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **6**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
+- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes eleven finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
+- Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
+- Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
+- Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
+
+### Rendering quality
+
+**Auto** starts from device capabilities and reduces the workload after sustained slow frames. Choose a fixed mode in **Effects**. Quality is a per-browser preference, excluded from share links. **Reset** restores Auto and keeps your personal library.
+
+| Mode | What changes |
+| --- | --- |
+| Performance | Lower pixel budget and no shadow map, suitable for touch devices |
+| Balanced | Filtered 1024 px shadows and studio reflections |
+| Ultra | 2048 px shadows, wider shadow filtering and extra reflected lights |
+| Photo | Ultra preview with a 12-sample progressive render for PNGs, including transparent PNGs |
+
+Choose **Photo** quality, then **Export → PNG → Render photo** for a finished still. Video and GIF use real-time lighting. Playback performance depends on the GPU and canvas size.
 
 ## Get a moving file
 
@@ -35,7 +56,7 @@ Or pick a design to edit now.
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Keys 1–5 switch forms. Space toggles playback outside focused buttons.
+- Keys 1–6 switch forms. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -59,11 +80,19 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 ## How it works
 
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
+- `src/lighting.ts` and `src/finish.ts` implement GGX lighting, Fresnel, procedural softbox reflections, shadow mapping and simulated crystal facets. Photo mode combines jittered light and camera samples. These are real-time shading approximations.
+- `src/motion.ts` advances a coupled spring chain in fixed 1/120 second steps and provides periodic camera paths for previews and exports.
+- `src/photo.ts` and `src/depth.worker.ts` run Depth Anything V2 Small locally via ONNX Runtime Web. The first AI-assisted photo requests about 38 MB from this site. The worker terminates after inference or cancellation. An edge-aware filter and a perspective-corrected textured mesh preserve the source framing. Brightness relief remains an option for browsers without WebAssembly SIMD.
+- `src/library.ts` saves validated, versioned design settings in local storage. Photos and audio are excluded.
 - `src/design.ts` holds the presets, daily seed generator and validation for editable links. The URL fragment stores the settings and starting pose locally. A shared snapshot stays the same on future dates.
-- `src/objects.ts` constructs lettering from local Manrope outlines, a displaced photo grid and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
+- `src/objects.ts` constructs lettering from local Manrope outlines, and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
 - `src/encode.ts` samples a complete cycle at fixed timestamps, encodes locally with WebCodecs or gifenc and packages video via mp4-muxer or webm-muxer.
 - `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
-- `gallery.html` links directly to six designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+- `gallery.html` links directly to twelve designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+
+## Bundled depth assets
+
+The Apache 2.0 licensed Depth Anything V2 Small conversion and its SHA-256 are documented in [NOTICE](public/NOTICE.txt). ONNX Runtime is MIT licensed. Keep the two `public/ort-wasm-simd-threaded.*` files matched to the npm version in the lockfile. No model hosting API or third-party CDN is needed at runtime.
 
 ## Publishing
 

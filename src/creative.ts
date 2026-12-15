@@ -1,5 +1,6 @@
-import { identity, materials, palette, skies, validName, type State } from './design'
-import { relief, supportsName } from './objects'
+import { cameras, qualities, lightingNames, identity, materials, palette, skies, validName, type State } from './design'
+import { relief } from './photo'
+import { supportsName } from './objects'
 import { icon } from './icons'
 import type { studio } from './scene'
 
@@ -8,7 +9,61 @@ const input = (id:string)=>el<HTMLInputElement>(id)
 export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void, load:(v:State)=>void){
   const material=el<HTMLSelectElement>('material'), sky=el<HTMLSelectElement>('sky')
   const dialog=(id:string)=>el<HTMLDialogElement>(id+'-dialog')
-  materials.forEach((name,i)=>material.add(new Option(name,String(i))))
+  const choose=(id:string,options:string[])=>{
+    const control=el<HTMLSelectElement>(id)
+    options.forEach((name,i)=>control.add(new Option(name,String(i))))
+    return control
+  }
+  choose('material',materials)
+  const letters=choose('letter-material',materials)
+  const rig=choose('rig',lightingNames),camera=choose('camera',cameras)
+  const quality=choose('render-quality',qualities)
+  const showTier=()=>{quality.options[0].textContent='Auto · '+qualities[view.quality().auto]}
+  function setQuality(value:number){
+    view.setQuality(value)
+    showTier()
+    quality.value=String(value)
+    el('quality-note').textContent=[
+      'Chosen for this device. Quality stays local.',
+      'Lighter rendering for phones and tablets.',
+      'Studio reflections and soft shadows.',
+      'Detailed reflections and higher resolution shadows.',
+      'Ultra preview. Export a PNG to combine 12 light and edge samples.'
+    ][value]
+  }
+  try{const value=Number(localStorage.getItem('forma.quality'))
+    setQuality(qualities[value]?value:0)
+  }catch{setQuality(0)}
+  quality.onchange=()=>{
+    setQuality(+quality.value)
+    try{localStorage.setItem('forma.quality',quality.value)}catch{/* session only */}
+  }
+  rig.onchange=()=>{s.rig=+rig.value;sync()}
+  camera.onchange=()=>{s.camera=+camera.value;sync()}
+  const tuning:Array<()=>void>=[]
+  function adjust(key:'travel'|'elastic'|'gloss'|'exposure',title:string,min:number,max:number){
+    const wrap=document.createElement('label')
+    const slider=document.createElement('input'),label=document.createElement('span')
+    label.textContent=title
+    const value=document.createElement('output')
+    label.append(value)
+    Object.assign(slider,{type:'range',min,max,step:1})
+    slider.setAttribute('aria-label',title)
+    slider.oninput=()=>{s[key]=slider.valueAsNumber;sync()}
+    wrap.append(label,slider)
+    el('tuning').append(wrap)
+    tuning.push(()=>{
+      slider.value=String(s[key])
+      slider.style.setProperty('--value',(s[key]-min)/(max-min)*100+'%')
+      value.textContent=s[key]+'%'
+      wrap.hidden=(key==='travel' && !s.camera) || (key==='elastic' && view.hasPhoto()) ||
+        (key==='gloss' && (s.material===5 || (view.hasPhoto() && s.material===0)))
+    })
+  }
+  adjust('exposure','Exposure',50,160)
+  adjust('gloss','Roughness',35,180)
+  adjust('elastic','Elasticity',0,100)
+  adjust('travel','Camera travel',0,100)
   skies.forEach((name,i)=>sky.add(new Option(name,String(i))))
   for(const mode of ['type','effects','sound','photo']){
     el(mode).onclick=()=>{
@@ -16,7 +71,9 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       input('top').value=input('paint1').value=a
       input('bottom').value=input('paint2').value=b
       input('letters').value=s.name
+      letters.value=s.name?String(s.material):'4'
       el('type-status').textContent=el('photo-status').textContent=''
+      if(mode==='effects')showTier()
       dialog(mode).showModal()
       if(mode==='type')input('letters').focus()
     }
@@ -34,28 +91,39 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       el('type-status').textContent='Use letters from the Latin, Greek or Cyrillic alphabets, or numbers.'
       return
     }
-    load({...identity(name),colors:gradient('top','bottom')})
+    const base=s.name?s:identity(name)
+    load({...base,name,material:+letters.value,colors:gradient('top','bottom')})
     dialog('type').close()
   }
-  let task=0
-  dialog('photo').onclose=()=>{task++;input('picture').value=''}
+  let task:AbortController|undefined
+  dialog('photo').onclose=()=>{task?.abort();input('picture').value=''}
+  const status=(msg:string)=>{el('photo-status').textContent=msg}
   input('picture').onchange=async()=>{
     const file=input('picture').files?.[0]
     if(!file)return
-    const id=++task
-    el('photo-status').textContent='Building the surface…'
+    task?.abort()
+    const {signal}=task=new AbortController()
+    status('Opening photo…')
     try{
-      const geometry=await relief(file)
-      if(id!==task){geometry.dispose();return}
-      load({...s,name:'',yaw:.15,pitch:.05,zoom:100,material:0,phase:0})
+      const geometry=await relief(file,signal,status,input('manual-map').checked)
+      if(signal.aborted){geometry.userData.texture.dispose();geometry.dispose();return}
+      load({...s,name:'',yaw:0,pitch:0,zoom:100,twist:290,material:0,phase:0,auto:true,camera:0,exposure:100,layers:32})
       view.usePhoto(geometry)
       sync()
       dialog('photo').close()
-    }catch{
-      if(id===task)el('photo-status').textContent='Could not open this image. Try a smaller JPG or PNG.'
+    }catch(e){
+      if(signal.aborted)return
+      input('picture').value=''
+      status(e instanceof Error && e.message==='Depth unavailable'
+        ? 'Depth estimation is unavailable. Try again or select brightness relief and reopen your image.'
+        : 'Could not open this image. Try a smaller JPG or PNG.')
     }
   }
   return ()=>{
+    tuning.forEach(update=>update())
+    rig.value=String(s.rig)
+    camera.value=String(s.camera)
+    material.options[0].textContent=view.hasPhoto()?'Original':'Satin'
     material.value=String(s.material)
     sky.value=String(s.sky)
     document.body.classList.toggle('night',s.dark)
@@ -63,6 +131,6 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
     el('theme').innerHTML=icon(s.dark?'sun':'moon')
     el('type').setAttribute('aria-pressed',String(!!s.name))
     el('photo').setAttribute('aria-pressed',String(view.hasPhoto()))
-    el('effects').setAttribute('aria-pressed',String(!!(s.sky||s.material)))
+    el('effects').setAttribute('aria-pressed',String(!!(s.sky||s.material||s.camera||s.rig)))
   }
 }

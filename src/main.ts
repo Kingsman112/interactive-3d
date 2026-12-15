@@ -3,6 +3,7 @@ import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
 import {today,forms,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {library} from './library'
 import {creative} from './creative'
 import {connectSound} from './sound'
 import {supportsName} from './objects'
@@ -45,12 +46,16 @@ function start(){
   const view=studio(canvas,state)
   count('studio')
   if(location.hash==='#daily')count('daily')
-  if(/^#v[12]\//.test(location.hash) && decode(location.hash))count('shared')
+  if(/^#v[123]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
   const audio=connectSound(()=>{state.playing=true;sync()})
   view.setAudio(audio.sample)
   connectOutput(view,state,audio)
   const effects=creative(view,state,sync,next=>{setHash('');load(next)})
+  library(view,(next,photo)=>{
+    setHash('')
+    load(next,photo)
+  })
   const events=new AbortController()
   const signal=events.signal
   window.addEventListener('pagehide',e=>{
@@ -99,14 +104,26 @@ function start(){
     if(state.colors)get('#finish').textContent='Custom'
     const special=!!state.name || view.hasPhoto()
     const sliderLabels=document.querySelectorAll<HTMLElement>('#geometry .label')
-    const labels=special?['Depth','Wave','Thickness']:['Layers','Twist','Spacing']
+    const photo=view.hasPhoto(),orb=!special && state.form===5
+    get('#geometry').hidden=orb
+    get('#geometry + hr').hidden=orb
+    const natural=photo && !state.material
+    get('#colors').hidden=get('#settings>.label').hidden=get('#colors + hr').hidden=natural
+    const labels=photo?['Depth','Parallax','']:special?['Depth','Wave','Thickness']:['Layers','Twist','Spacing']
     sliderLabels.forEach((el,i)=>{
+      el.parentElement!.hidden=!labels[i]
+      if(photo && i<2){
+        const pct=Math.round(i?state.twist/5.4:state.layers/32*100)
+        el.querySelector('output')!.textContent=pct+'%'
+        el.parentElement!.querySelector('input')!.setAttribute('aria-valuetext',pct+'%')
+      }
       el.firstChild!.textContent=labels[i]
       el.parentElement!.querySelector('input')!.setAttribute('aria-label',labels[i])
     })
     get('#category').textContent=special?'CREATE':'FORM'
-    get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Relief':forms[state.form]
-    get('#counter').textContent=special?'':'0'+(state.form+1)+' / 05'
+    get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Photo':forms[state.form]
+    get('#hint').textContent=photo?'Drag to tilt':orb?'Touch or hover to sculpt':'Drag to orbit'
+    get('#counter').textContent=special?'':'0'+(state.form+1)+' / 06'
     get('#auto').setAttribute('aria-checked',String(state.auto))
     const play=get('#play')
     play.innerHTML=icon(state.playing?'pause':'play')
@@ -121,15 +138,20 @@ function start(){
   function zoom(value:number){state.zoom=clamp(Math.round(value),50,200);sync()}
   function form(index:number){
     if(state.name || view.hasPhoto()){view.clearPhoto();state.name='';setHash('')}
-    state.form=(index+forms.length)%forms.length;sync()}
+    if(state.form===5 && state.material===6)state.material=0
+    state.form=(index+forms.length)%forms.length
+    if(state.form===5)state.material=6
+    view.release()
+    sync()
+  }
   get('#prev').onclick=()=>form(state.form-1)
   get('#next').onclick=()=>form(state.form+1)
   get('#minus').onclick=()=>zoom(state.zoom-10)
   get('#plus').onclick=()=>zoom(state.zoom+10)
   get('#auto').onclick=()=>{state.auto=!state.auto;sync()}
   get('#play').onclick=()=>{state.playing=!state.playing;sync()}
-  function load(next:State){
-    view.clearPhoto()
+  function load(next:State,keepPhoto=false){
+    if(!keepPhoto)view.clearPhoto()
     if(!supportsName(next.name))next.name=''
     Object.assign(state,next)
     if(reduced)state.playing=false
@@ -140,7 +162,7 @@ function start(){
   function setHash(value:string){
     history.replaceState(null,'',location.pathname+location.search+value)
   }
-  get('#reset').onclick=()=>{audio.stop();setHash('');load(defaults())}
+  get('#reset').onclick=()=>{audio.stop();get<HTMLSelectElement>('#render-quality').value='0';get('#render-quality').dispatchEvent(new Event('change'));setHash('');load(defaults())}
   const challenge=get<HTMLDialogElement>('#challenge')
   get('#daily').onclick=()=>{get('#prompt').textContent=today();challenge.showModal()}
   get('#begin').onclick=()=>{challenge.close();count('daily');setHash('#daily');load(daily())}
@@ -163,8 +185,10 @@ function start(){
   }
   function focusMode(){document.body.classList.toggle('focus')}
   function orbit(x:number,y:number){
-    state.yaw+=x
-    state.pitch=clamp(state.pitch+y,-1.5,1.5)
+    const photo=view.hasPhoto()
+    state.yaw=photo?clamp(state.yaw+x*.38,-.44,.44):state.yaw+x
+    const bound=photo?.32:1.5
+    state.pitch=clamp(state.pitch+y*(photo?.38:1),-bound,bound)
     view.refresh()
   }
   const pointers=new Map<number,PointerEvent>()
@@ -172,14 +196,26 @@ function start(){
     const [a,b]=pointers.values()
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
+  function touch(e:PointerEvent,pressed:boolean){
+    const rect=canvas.getBoundingClientRect()
+    const x=(e.clientX-rect.left)/rect.width, y=(e.clientY-rect.top)/rect.height
+    const strength=pressed?.83+Math.min(1,e.pressure)*.48:state.material===6?.66:.19
+    view.interact(x,y,strength,pressed)
+  }
   canvas.onpointerdown=e=>{
+    touch(e,true)
     if(compact.matches && !sheet.matches)panel(false)
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,e)
   }
-  canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId)}
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+    pointers.delete(e.pointerId)
+    if(!pointers.size)view.release()
+  }
+  canvas.onpointerleave=()=>{if(!pointers.size)view.release()}
   canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId)
+    if(pointers.size<2)touch(e,!!old)
     if(!old)return
     const pinch=pointers.size===2?distance():0
     pointers.set(e.pointerId,e)
@@ -192,7 +228,7 @@ function start(){
     const key=e.key.toLowerCase()
     if(e.target instanceof HTMLInputElement && key.startsWith('arrow'))return
     if(key===" "&&e.target instanceof HTMLButtonElement&&e.target.matches(":focus-visible"))return
-    if(/^[1-5]$/.test(key))form(Number(key)-1)
+    if(/^[1-6]$/.test(key))form(Number(key)-1)
     else if(key==='escape'){document.body.classList.remove('focus');if(compact.matches)panel(false)}
     else if(key.startsWith('arrow'))orbit(key==='arrowleft'?-.12:key==='arrowright'?.12:0,key==='arrowup'?-.12:key==='arrowdown'?.12:0)
     else{

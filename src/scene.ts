@@ -2,7 +2,9 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 import {lettering,particles,supportsName} from './objects'
-import {coating} from './finish'
+import {coatings} from './finish'
+import {lighting} from './lighting'
+import {SoftBody,cameraPath,chooseQuality} from './motion'
 import {palette,loopPose,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
@@ -27,7 +29,18 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   const stars=particles()
   stars.renderOrder=-2
   scene.add(halo,stars)
-  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
+  const camera=new T.PerspectiveCamera(34,1,.1,100)
+  const rig=lighting(), body=new SoftBody()
+  const surfaces=coatings(rig,body)
+  const orb=new T.Mesh(new T.SphereGeometry(1.74,144,96),surfaces.standard)
+  orb.layers.enable(1)
+  scene.add(orb)
+  let quality=0, tier=1, held=false
+  const initial=chooseQuality(0,matchMedia('(pointer:coarse)').matches,navigator.hardwareConcurrency||4,
+    (navigator as Navigator & {deviceMemory?:number}).deviceMemory??6)
+  let auto=initial,slowFrames=0
+  const center=new T.Vector3(0,0,-10)
+  let span=6
   const geometry=new RoundedBoxGeometry(3.25,.083,1.75,3,.041)
   // Roll the corners in plan independently of the thin edge bevel.
   const {position,normal}=geometry.attributes
@@ -39,28 +52,30 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     position.setX(i,x+.19*(ux-Math.sign(x)))
     position.setZ(i,z+.19*(uz-Math.sign(z)))
   }
-  const material=coating()
-  const photoFinish=coating(true)
+  const material=surfaces.standard
+  const photoFinish=surfaces.photo
   photoFinish.side=T.DoubleSide
   const feature=new T.Mesh(new T.BufferGeometry(),material)
   let text='',photo=false,featureHeight=1
   function install(geo:T.BufferGeometry,isPhoto=false){
-    feature.geometry.dispose()
+    feature.geometry.userData.texture?.dispose();feature.geometry.dispose()
     feature.geometry=geo
     feature.material=isPhoto?photoFinish:material
     featureHeight=Math.max(.01,geo.boundingBox!.max.y-geo.boundingBox!.min.y)
     photo=isPhoto
     text=isPhoto?'':s.name
   }
+  feature.layers.enable(1)
   scene.add(feature)
   const stack=new T.InstancedMesh(geometry,material,60)
   stack.frustumCulled=false
+  stack.layers.enable(1)
   scene.add(stack)
   const part=new T.Object3D()
   const shade=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     vertexShader:'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.22,.14,.08,.24*exp(-dot(v,v)*22.));}'
+    fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.13,.1,.075,.22*exp(-dot(v,v)*19.)+.16*exp(-dot(v,v)*56.));}'
   }))
   scene.add(shade)
   let suspended=false,yaw=s.yaw,pitch=s.pitch,zoom=s.zoom,frame=0,previous=0,dirty=true
@@ -68,7 +83,10 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   let level=()=>0
   function resize(){
     if(exporting)return
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+    tier=quality||auto
+    const limit=tier===1?950000:tier===2?2300000:5000000
+    const cap=Math.sqrt(limit/Math.max(1,canvas.clientWidth*canvas.clientHeight))
+    renderer.setPixelRatio(Math.min(devicePixelRatio,tier===1?1:2,cap))
     renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
     dirty=true
   }
@@ -80,7 +98,13 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     const dt=clamp((now-previous)/1000,0,.05)
     previous=now
     if(exporting || (suspended && !dirty))return
+    if(!suspended && body.active){body.advance(dt,held);dirty=true}
     if(s.playing && !suspended){
+      // Account for thermal throttling and low-power GPUs after initialization.
+      if(!quality && auto>1 && !document.hidden){
+        slowFrames=dt>.028?slowFrames+1:Math.max(0,slowFrames-2)
+        if(slowFrames>=24){auto--;slowFrames=0;resize()}
+      }
       s.phase+=dt*s.speed
       if(s.auto && !s.name && !photo)s.yaw+=dt*.23*s.speed
     }else if(!dirty && Math.abs(yaw-s.yaw)+Math.abs(pitch-s.pitch)+Math.abs(zoom-s.zoom)<.0001)return
@@ -96,17 +120,25 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     zoom+=(s.zoom-zoom)*ease
     render(canvas.clientWidth,canvas.clientHeight,false)
   }
-  function render(w:number,h:number,poster:boolean,phase=s.phase,angle=yaw,beat=level(),transparent=false){
+  function render(w:number,h:number,poster:boolean,phase=s.phase,angle=yaw,beat=level(),transparent=false,jitterX=0,jitterY=0){
+    if(!w||!h)return
     if(s.name && s.name!==text && supportsName(s.name)) install(lettering(s.name))
     const special=photo || !!(s.name && text===s.name)
     feature.visible=special
-    stack.visible=!special
+    orb.visible=!special && s.form===5
+    stack.visible=!special && !orb.visible
     const [top,bottom]=palette(s)
     const surface=photo ? photoFinish : material
     const u=surface.uniforms
     u.paint.value.set(top)
     u.base.value.set(bottom)
     u.style.value=s.material
+    u.orb.value=Number(orb.visible)
+    u.gloss.value=s.gloss/100
+    u.elastic.value=s.elastic/100
+    u.cursor.value.set(body.x,body.y)
+    u.exposure.value=s.exposure/100
+    u.photoMap.value=photo ? feature.geometry.userData.texture : null
     u.phase.value=phase
     u.height.value=featureHeight
     u.bend.value=s.twist/115
@@ -130,20 +162,32 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       stars.rotation.set(s.sky===2?1.06:.1,.15,phase)
     }
     const pulse=1+beat*.14
-    const height=(s.layers-1)*s.spacing/100
+    const height=orb.visible?3.75:(s.layers-1)*s.spacing/100
     const size=special?5.9:Math.max(5.8,height+2.25)
     const aspect=w/h
-    const span=Math.max(size/.9,(special?(poster?5.2:6):!poster && w>780?5.8:4.35)/aspect)*100/zoom
-    camera.top=span/2
-    camera.bottom=-camera.top
-    camera.right=camera.top*aspect
-    camera.left=-camera.right
+    const [truck,boom,dolly]=cameraPath(s.camera,phase,s.travel)
+    span=Math.max(size/.9,(special?(poster?5.25:6):!poster && w>780?5.8:4.5)/aspect)*100/zoom
+    camera.aspect=aspect
+    if(orb.visible && aspect<.91 && s.camera)span*=1.09
+    camera.fov=2*Math.atan(span/26)*180/Math.PI
+    const path=photo?.19:1
+    camera.position.set(truck*path,boom*path,1).normalize().multiplyScalar(13/dolly).add(center)
+    camera.lookAt(center)
+    if(jitterX||jitterY)camera.setViewOffset(w,h,jitterX,jitterY,w,h)
+    else camera.clearViewOffset()
     camera.updateProjectionMatrix()
+    if(orb.visible){
+      orb.position.set(0,.13,-10)
+      orb.rotation.set(pitch,angle,0)
+      orb.scale.setScalar(pulse)
+    }
     if(special){
       feature.position.set(0,.1,-10)
-      feature.rotation.set(pitch+.055*Math.cos(phase),angle+(s.auto?.35*Math.sin(phase):0),0)
-      feature.scale.set(pulse,pulse,s.spacing/12*(.5+s.layers/64))
-    }else{
+      const parallax=photo?s.twist/2400:.35
+      const tilt=photo?(s.auto?parallax*.1:0):.045
+      feature.rotation.set(pitch+tilt*Math.cos(phase),angle+(s.auto?parallax*Math.sin(phase):0),0)
+      feature.scale.set(pulse,pulse,photo?s.layers/32:s.spacing/12*(.5+s.layers/64))
+    }else if(!orb.visible){
       stack.scale.setScalar(pulse)
       stack.rotation.x=pitch
       stack.position.set(0,.12,-10)
@@ -167,20 +211,41 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       }
       stack.instanceMatrix.needsUpdate=true
     }
-    shade.scale.set(5,.86,1)
-    shade.position.set(0,special?-featureHeight/2-.46:-height/2*Math.cos(pitch)-1.45*Math.abs(Math.sin(pitch))-.18,-15)
+    const foot=special?-featureHeight/2-.46:orb.visible?-2.04:-height/2*Math.cos(pitch)-1.45*Math.abs(Math.sin(pitch))-.22
+    shade.scale.set(s.name?7:5,.83,1)
+    shade.position.set(-.16*rig.uniforms.light.value.x,foot,-10.25)
+    // Quality changes the light pass, spatial sampling, reflection detail and pixel budget.
+    const detail=Math.min(tier-1,2)
+    rig.update(s.rig,photo?0:detail,special?6:size,jitterX*.37,jitterY*.37)
+    if(!photo)rig.shadows(renderer,scene,surfaces.depth)
+    else rig.uniforms.detail.value=0
     renderer.render(scene,camera)
   }
   draw(performance.now())
   return {
+    quality(){return {choice:quality,auto}},
+    setQuality(next:number){
+      if(!next){auto=initial;slowFrames=0}
+      quality=next
+      resize()
+    },
+    interact(x:number,y:number,strength:number,press:boolean){
+      if(!s.elastic || photo || suspended || exporting)return
+      const w=canvas.clientWidth,h=canvas.clientHeight
+      const px=(x-.5)*span*w/h,py=(.5-y)*span
+      if(Math.abs(px)>2.8||Math.abs(py)>2.9){held=false;body.release();return}
+      held=press
+      body.push(px,py,strength)
+    },
+    release(){held=false;body.release()},
     setAudio(fn:()=>number){level=fn},
     usePhoto(geometry:T.BufferGeometry){install(geometry,true);dirty=true},
     clearPhoto(){
-      if(photo){feature.geometry.dispose();feature.geometry=new T.BufferGeometry();photo=false;dirty=true}
+      if(photo){feature.geometry.userData.texture?.dispose();feature.geometry.dispose();feature.geometry=new T.BufferGeometry();photo=false;dirty=true}
     },
     hasPhoto(){return photo},
     refresh(){dirty=true},
-    reset(){yaw=s.yaw;pitch=s.pitch;zoom=s.zoom;dirty=true},
+    reset(){body.reset();held=false;yaw=s.yaw;pitch=s.pitch;zoom=s.zoom;dirty=true},
     suspend(value:boolean){suspended=value;dirty=true},
     snapshot(): State { return {...s,yaw,pitch} },
     // Change the drawing buffer only for this frame. Keep the CSS and orbit intact.
@@ -203,6 +268,39 @@ export function studio(canvas:HTMLCanvasElement,s:State){
         }
       }
     },
+    async progressive(width:number|undefined,height:number|undefined,transparent:boolean,signal:AbortSignal,progress:(n:number)=>void){
+      const w=width||canvas.width,h=height||canvas.height
+      const output=document.createElement('canvas')
+      output.width=w;output.height=h
+      const ctx=output.getContext('2d')!
+      const beat=level(),samples=12
+      exporting=true
+      const prev=tier
+      try{
+        tier=4
+        renderer.setDrawingBufferSize(w,h,1)
+        for(let i=0;i<samples;i++){
+          signal.throwIfAborted()
+          const r=.55*Math.sqrt((i+.5)/samples)
+          const a=i*2.39996323
+          render(w,h,!!width,s.phase,yaw,beat,transparent,r*Math.cos(a),r*Math.sin(a))
+          if(transparent){
+            ctx.globalCompositeOperation='lighter'
+            ctx.globalAlpha=(i===samples-1?24:21)/255
+          }else ctx.globalAlpha=1/(i+1)
+          ctx.drawImage(canvas,0,0)
+          progress(i+1)
+          await new Promise<void>(resolve=>setTimeout(resolve,0))
+        }
+        return await new Promise<Blob>((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(Error('PNG unavailable'))))
+      }finally{
+        output.width=1
+        tier=prev
+        exporting=false
+        resize()
+        render(canvas.clientWidth,canvas.clientHeight,false)
+      }
+    },
     async movie(width:number,height:number,run:(frame:(t:number,volume:number)=>HTMLCanvasElement)=>Promise<Blob>){
       const start={...s,yaw}
       exporting=true
@@ -222,9 +320,10 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     dispose(){
       cancelAnimationFrame(frame)
       observer.disconnect()
+      rig.dispose();surfaces.depth.dispose();orb.geometry.dispose()
       stack.dispose();geometry.dispose();material.dispose()
       for(const mesh of [shade,stars,halo]){mesh.geometry.dispose();mesh.material.dispose()}
-      feature.geometry.dispose();photoFinish.dispose();renderer.dispose()
+      feature.geometry.userData.texture?.dispose();feature.geometry.dispose();photoFinish.dispose();renderer.dispose()
     }
   }
 }

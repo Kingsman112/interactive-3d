@@ -48,7 +48,7 @@
 <div id="stage"><canvas tabindex="0" aria-label="3D sculpture. Drag to orbit or use arrow keys."></canvas>
 <div id="loading" role="status">Opening the 3D wallpaper studio…</div></div>
 <section aria-label="Choose a sculpture">
-<small><i></i><span id="category">FORM</span> <span id="counter">01 / 05</span></small>
+<small><i></i><span id="category">FORM</span> <span id="counter">01 / 06</span></small>
 <h1 aria-live="polite">Helix</h1>
 <button id="prev" title="Previous form" data-icon="left"></button>
 <button id="next" title="Next form" data-icon="right"></button>
@@ -59,7 +59,8 @@
   <button id="type" data-icon="type" title="Create a 3D name">3D name</button>
   <button id="photo" data-icon="photo" title="Create a photo relief">Photo</button>
   <button id="sound" data-icon="sound" aria-pressed="false" title="Sound and microphone">Sound</button>
-  <button id="effects" data-icon="spark" title="Materials and particles">Effects</button>
+  <button id="effects" data-icon="spark" title="Materials, lights, camera and quality">Effects</button>
+  <button id="library" data-icon="library" title="My saved presets">Presets</button>
 </div>
 <aside>
 <h2>Parameters<button id="collapse" aria-controls="settings" title="Toggle parameters" aria-expanded="true" data-icon="adjust"></button></h2>
@@ -78,17 +79,17 @@
 <button id="minus" title="Zoom out" data-icon="minus"></button><output id="zoom"></output><button id="plus" title="Zoom in" data-icon="plus"></button><b></b>
 <button id="full" title="Fullscreen (F)" data-icon="full"></button>
 </nav>
-<footer data-icon="mouse">Drag to orbit <em>·</em> Scroll to zoom</footer>
+<footer data-icon="mouse"><span id="hint">Drag to orbit</span> <em>·</em> Scroll to zoom</footer>
 </main>
 <noscript><style>main,header button{display:none}noscript p{padding:24px}</style><p>This free 3D wallpaper generator needs JavaScript and WebGL 2. <a href="./gallery.html">Browse the art gallery</a>.</p></noscript>
 <dialog id="help-dialog" aria-labelledby="guide"><button title="Close" data-icon="close"></button><h2 id="guide">Studio guide</h2>
 <p>Make a 3D wallpaper in Forma. Pick a sculpture from the <a href="./gallery.html">gallery</a> or try the daily remix. Everyone starts with the same design each day at midnight UTC.</p>
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
-<p>Choose a form with the arrows beside its name or use keys 1–5. Press S to shuffle. Adjust the layers and finish, then export an animation or still image. The arrows return to sculptures from a name or photo.</p>
+<p>Choose a form with the arrows beside its name or use keys 1–6. Press S to shuffle. Adjust the layers and finish, then export an animation or still image. The arrows return to sculptures from a name or photo.</p>
 <p>Share puts your settings into a link that anyone can open and edit. Your design stays in your browser until you send the link.</p>
-<p>Choose 3D name for dimensional lettering or Photo for a sculpted depth map. Effects changes materials, colors and particles. Audio reacts locally and does not appear in the soundtrack.</p>
+<p>Choose 3D name for dimensional lettering or Photo for a sculpted depth map. Open Effects to adjust lighting, materials, camera and quality. Choose Photo quality for a multi-sample PNG. Press 6 and move your cursor or finger across Mercury to play with liquid chrome. Presets saves your settings locally. Audio reacts locally and does not appear in the soundtrack.</p>
 <p><a href="./gallery.html#community">Community gallery</a> · <a href="./insights.html">Privacy and activity</a></p>
-<p>Space pauses all motion. Auto-rotate controls the camera spin independently of the sculpture’s movement.</p>
+<p>Space pauses all motion. Auto-rotate controls the spin independently of the sculpture’s movement.</p>
 <p>F &nbsp; Fullscreen &nbsp; · &nbsp; R &nbsp; Reset &nbsp; · &nbsp; Esc &nbsp; Close</p></dialog>
 <dialog id="sharing" aria-labelledby="share-title">
   <button title="Close" data-icon="close"></button>
@@ -105,7 +106,13 @@
 <dialog id="exporting" aria-labelledby="export-title">
   <button title="Close" data-icon="close"></button>
   <h2 id="export-title">Export design</h2>
-  <div class="preview"><img id="print" alt="Export preview"><video id="loop" autoplay muted loop playsinline hidden></video></div>
+  <div class="preview">
+    <div id="screen">
+      <img id="print" alt="Export preview"><video id="loop" autoplay muted loop playsinline hidden></video>
+      <div id="clock" aria-hidden="true"><span id="date"></span><strong>9:41</strong></div>
+    </div>
+    <button id="lock" class="pill" data-icon="phone" aria-pressed="false" title="Preview on a phone lock screen">Lock screen</button>
+  </div>
   <label for="kind">File type</label>
   <select id="kind">
     <option value="mp4">MP4 · animated video</option>
@@ -135,18 +142,21 @@
   <form id="lettering">
     <label for="letters">Name or initials</label>
     <input id="letters" maxlength="18" type="text" autocomplete="off" required placeholder="Your name">
+    <label for="letter-material">Material</label>
+    <select id="letter-material"></select>
     <div class="inks"><label>Top <input type="color" id="top"></label><label>Base <input type="color" id="bottom"></label></div>
-    <p>Your letters set the shape and motion. Try a short name for a bolder result.</p>
+    <p>Try initials or a short name for bolder lettering.</p>
     <div class="actions"><button class="primary">Create 3D name</button></div>
     <output role="status" id="type-status"></output>
   </form>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title">
   <button title="Close" data-icon="close"></button>
-  <h2 id="photo-title">Photo relief</h2>
-  <p>Turn light and shadow into a moving 3D surface. Your image stays on this device. Export the result as a file to share it.</p>
+  <h2 id="photo-title">3D photo</h2>
+  <p>Estimate depth from a single image and tilt it in 3D. Processing stays on your device. The first photo loads about 38 MB for depth estimation.</p>
   <label for="picture">JPG, PNG, WebP or AVIF · up to 24 MB</label>
   <input id="picture" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+  <label class="manual"><input type="checkbox" id="manual-map"> Use brightness relief instead</label>
   <output role="status" id="photo-status"></output>
 </dialog>
 <dialog id="sound-dialog" aria-labelledby="sound-title">
@@ -163,13 +173,34 @@
 <dialog id="effects-dialog" aria-labelledby="effects-title">
   <button title="Close" data-icon="close"></button>
   <h2 id="effects-title">Effects</h2>
-  <label for="material">Material</label>
-  <select id="material"></select>
-  <label for="sky">Particles</label>
-  <select id="sky"></select>
+  <div class="duo">
+    <div><label for="material">Material</label><select id="material"></select></div>
+    <div><label for="rig">Lighting</label><select id="rig"></select></div>
+  </div>
+  <div class="duo">
+    <div><label for="camera">Camera</label><select id="camera"></select></div>
+    <div><label for="sky">Backdrop</label><select id="sky"></select></div>
+  </div>
   <div class="inks"><label>Top <input type="color" id="paint1"></label><label>Base <input type="color" id="paint2"></label></div>
-  <p>Particles use the dark studio. Switch back with the theme button.</p>
+  <label for="render-quality">Rendering quality</label>
+  <select id="render-quality"></select>
+  <p id="quality-note"></p>
+  <details id="advanced">
+    <summary>Advanced settings</summary>
+    <div id="tuning"></div>
+  </details>
   <div class="actions"><button id="done" class="primary">Done</button></div>
+</dialog>
+<dialog id="library-dialog" aria-labelledby="library-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="library-title">My presets</h2>
+  <p>Saved in this browser. Photo presets keep your adjustments only. Open a photo first to apply them.</p>
+  <form id="save-preset">
+    <input id="preset-title" type="text" aria-label="Preset title" maxlength="36" required placeholder="Preset name">
+    <button class="primary">Save</button>
+  </form>
+  <output id="preset-status" role="status"></output>
+  <div id="preset-list"></div>
 </dialog>
 <dialog id="challenge" aria-labelledby="brief">
   <button title="Close" data-icon="close"></button><h2 id="brief">Daily remix</h2>

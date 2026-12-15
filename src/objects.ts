@@ -18,38 +18,6 @@ export function lettering(text:string){
   return g
 }
 
-// Convert luminance to real mesh depth. Discard the original image after sampling.
-export async function relief(file:File){
-  if(file.size>24*1024*1024 || !/^image\/(png|jpeg|webp|avif)$/.test(file.type))
-    throw Error('Choose a JPG, PNG, AVIF or WebP under 24 MB.')
-  const bitmap=await createImageBitmap(file)
-  const canvas=document.createElement('canvas')
-  const ratio=bitmap.width/bitmap.height
-  const w=canvas.width=Math.max(2,Math.round(240*Math.min(1,ratio)))
-  const h=canvas.height=Math.max(2,Math.round(240*Math.min(1,1/ratio)))
-  const ctx=canvas.getContext('2d')!
-  try{
-    ctx.fillStyle='#171621'
-    ctx.fillRect(0,0,w,h)
-    ctx.drawImage(bitmap,0,0,w,h)
-  }finally{bitmap.close()}
-  const pixels=ctx.getImageData(0,0,w,h).data
-  const scale=4/Math.max(w,h)
-  const geometry=new T.PlaneGeometry(w*scale,h*scale,w-1,h-1)
-  const colors=new Float32Array(w*h*3)
-  const color=new T.Color()
-  for(let i=0;i<w*h;i++){
-    const j=i*4
-    const r=pixels[j]/255,g=pixels[j+1]/255,b=pixels[j+2]/255
-    geometry.attributes.position.setZ(i,(.2126*r+.7152*g+.0722*b-.5)*.64)
-    color.setRGB(r,g,b,T.SRGBColorSpace).toArray(colors,i*3)
-  }
-  geometry.setAttribute('tint',new T.BufferAttribute(colors,3))
-  geometry.computeVertexNormals()
-  geometry.computeBoundingBox()
-  return geometry
-}
-
 export function particles(){
   // Fixed seed keeps shared designs and repeated exports visually consistent.
   let seed=984

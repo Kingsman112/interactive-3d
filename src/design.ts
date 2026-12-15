@@ -1,5 +1,5 @@
 // The order of these tables is part of the v1 link format. Append new entries.
-export const forms = ['Helix', 'Ripple', 'Orbit', 'Spindle', 'Wave']
+export const forms = ['Helix', 'Ripple', 'Orbit', 'Spindle', 'Wave', 'Mercury']
 export const finishes = [
   ['Tangerine', '#fa6026'], ['Cobalt', '#426ceb'], ['Sage', '#829d80'],
   ['Lilac', '#b399de'], ['Graphite', '#494949'],
@@ -7,9 +7,13 @@ export const finishes = [
   ['Bloom', '#ffa599', '#7221c5'], ['Dusk', '#bcbcff', '#242568'],
   ['Citrus', '#ebfa69', '#087c62']
 ]
-export const materials=['Satin','Glass','Chrome','Neon']
+export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent']
+export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
+export const cameras=['Manual','Orbit','Dolly','Crane']
+export const qualities=['Auto','Performance','Balanced','Ultra','Photo']
 export const skies=['Studio','Stardust','Galaxy']
 export const defaults = () => ({
+  rig:0, camera:0, travel:65, elastic:75, gloss:100, exposure:100,
   form: 0, layers: 32, twist: 210, spacing: 12, speed: 1, auto: true, playing: true,
   name: "", dark: false, material: 0, sky: 0, colors: "",
   finish: 5, zoom: 100, yaw: -.52, pitch: .32, phase: 0
@@ -23,6 +27,9 @@ export const sliders = [
 ] as const
 
 const presets = new Map<string, Partial<State>>([
+  ['mercury', {form:5,material:6,sky:0,dark:true,finish:6,phase:.82,elastic:100,camera:1}],
+  ['gold', {name:'Aurum',material:4,dark:true,finish:5,rig:0,camera:1,pitch:.1,yaw:-.17,phase:.22}],
+  ['diamond', {name:'ICE',material:5,dark:true,finish:8,sky:1,rig:2,camera:2,pitch:.13,yaw:-.18}],
   ['nova', {name:'NOVA', finish:6, material:3, sky:2, dark:true, yaw:-.22, pitch:.12, phase:.76}],
   ['flare', {form:0, finish:5, material:2, sky:1, dark:true, layers:36, twist:270, spacing:11, yaw:.7, pitch:.38, phase:2.3}],
   ['prism', {form:2, finish:7, material:1, sky:1, dark:true, layers:36, twist:215, spacing:11, yaw:.5, pitch:.38, phase:1.6}],
@@ -37,7 +44,8 @@ const presets = new Map<string, Partial<State>>([
 export function remix(random = Math.random): State {
   const pick = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))
   const layers = pick(17, 48)
-  return {...defaults(), form: pick(0, forms.length - 1), finish: pick(0, finishes.length - 1),
+  const form=pick(0, forms.length - 1)
+  return {...defaults(), form, material:form===5?6:0, finish: pick(0, finishes.length - 1),
     layers, twist: pick(12, 97) * 5, spacing: Math.max(9, Math.min(23, Math.round(pick(335, 525) / layers))),
     yaw: random() * Math.PI, pitch: pick(12, 60) / 100, phase: random() * Math.PI * 2}
 }
@@ -57,6 +65,10 @@ const angle = (value: number) => Number((value % (Math.PI * 2)).toFixed(5))
 export function encode(s: State) {
   const base = '#v1/' + [s.form, s.finish, s.layers, s.twist, s.spacing, Math.round(s.speed * 10),
     Number(s.auto), Number(s.playing), s.zoom, angle(s.yaw), angle(s.pitch), angle(s.phase)].join('/')
+  const extra=[s.rig,s.camera,s.travel,s.elastic,s.gloss,s.exposure]
+  if(s.form===5 || s.material>3 || extra.join()!=='0,0,65,75,100,100'){
+    return base.replace('#v1/','#v3/')+'/'+[Number(s.dark),s.material,s.sky,s.colors,encodeURIComponent(s.name),...extra].join('/')
+  }
   if(!s.name && !s.dark && !s.material && !s.sky && !s.colors) return base
   return base.replace('#v1/', '#v2/') + '/' + [Number(s.dark), s.material, s.sky, s.colors, encodeURIComponent(s.name)].join('/')
 }
@@ -74,7 +86,7 @@ export function identity(name: string) {
   let seed = 123
   for(const letter of name) seed = Math.imul(seed ^ letter.codePointAt(0)!, 16777619)
   const style = daily((seed>>>0) * 86400000)
-  return {...style, name, pitch:.12, yaw:-.19, material:2, dark:true, sky:1}
+  return {...style, name, pitch:.12, yaw:-.19, material:4, dark:true, sky:1}
 }
 
 export const challenges = [
@@ -96,6 +108,18 @@ export function loopPose(s: State, fraction: number, relief=false) {
 }
 
 export function decode(hash: string): State | null {
+  if(hash.startsWith('#v3/') && hash.length<520){
+    const parts=hash.split('/')
+    if(parts.length!==24 || !/^\d{1,2}$/.test(parts[14]) || !materials[+parts[14]])return null
+    const material=Number(parts[14])
+    parts[14]='0'
+    const s=decode('#v2/'+parts.slice(1,18).join('/'))
+    if(!s || parts.slice(18).some(v=>!/^\d{1,3}$/.test(v)))return null
+    const [rig,camera,travel,elastic,gloss,exposure]=parts.slice(18).map(Number)
+    if(!lightingNames[rig] || !cameras[camera] || travel>100 || elastic>100 ||
+      gloss<35 || gloss>180 || exposure<50 || exposure>160)return null
+    return {...s,material,rig,camera,travel,elastic,gloss,exposure}
+  }
   if(hash.startsWith('#v2/') && hash.length<430){
     const parts=hash.split('/')
     if(parts.length!==18)return null

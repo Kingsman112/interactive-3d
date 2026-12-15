@@ -67,7 +67,21 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   const render=el<HTMLButtonElement>('render')
   const cancel=el<HTMLButtonElement>('cancel')
   const bar=el<HTMLProgressElement>('encoding')
+  const screen=el('screen'), phone=el<HTMLButtonElement>('lock')
+  el('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
   const still=()=>['cutout','png'].includes(kind.value)
+  const photographic=()=>still() && view.quality().choice===4
+  function previewPhone(on:boolean){
+    phone.setAttribute('aria-pressed',String(on))
+    screen.classList.toggle('phone',on)
+    screen.style.aspectRatio=on?(still()?'9 / 20':'9 / 16'):''
+  }
+  phone.onclick=()=>{
+    if(format.value!=='phone'){
+      format.value='phone'
+      void prepare()
+    }else previewPhone(!screen.classList.contains('phone'))
+  }
   save.onclick=()=>count('exports')
   let generation=0, blobURL=''
   let running:AbortController|undefined
@@ -105,16 +119,19 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   async function prepare(){
     const current=++generation
     release()
-    render.hidden=still()
+    previewPhone(format.value==='phone')
+    render.hidden=still() && !photographic()
+    render.lastChild!.textContent=photographic()?'Render photo':'Create loop'
     progress.textContent='Preparing preview…'
     const [w,h]=still()?formats[format.value]:dimensions()
     try{
-      const blob=await view.capture(w,h,kind.value==='cutout')
+      const factor=w && h && (photographic() || !still()) ? Math.min(1,760/Math.max(w,h)) : 1
+      const blob=await view.capture(w && Math.round(w*factor),h && Math.round(h*factor),kind.value==='cutout')
       if(current!==generation)return
-      if(still())display(blob,'png')
+      if(still() && !photographic())display(blob,'png')
       else{
         preview.src=blobURL=URL.createObjectURL(blob)
-        progress.textContent=''
+        progress.textContent=photographic()?'Preview · Render the final PNG with 12 samples.':''
       }
     }catch{
       if(current===generation)progress.textContent='Could not render. Try a smaller size.'
@@ -136,18 +153,27 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   }
   function lock(on:boolean){
     for(const input of [kind,format,length,resolution])input.disabled=on
-    render.disabled=on
+    render.disabled=phone.disabled=on
     cancel.hidden=bar.hidden=!on
     if(on)bar.value=0
   }
   render.onclick=async()=>{
-    if(running || still())return
+    if(running || (still() && !photographic()))return
     const ctrl=running=new AbortController()
     const current=++generation
     const [width,height]=dimensions(),seconds=Number(length.value)
     lock(true)
     progress.textContent='Preparing encoder…'
     try{
+      if(photographic()){
+        const [w,h]=formats[format.value]
+        const png=await view.progressive(w,h,kind.value==='cutout',ctrl.signal,sample=>{
+          bar.value=sample/12*100
+          progress.textContent='Rendering sample '+sample+' of 12…'
+        })
+        if(current===generation && !ctrl.signal.aborted)display(png,'png')
+        return
+      }
       const {encodeLoop}=await import('./encode')
       ctrl.signal.throwIfAborted()
       const volume=audio.envelope(seconds)
@@ -162,6 +188,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   }
   cancel.onclick=()=>running?.abort()
   el('export').onclick=()=>{
+    if(running)return
     el('export-title').textContent='Export design'
     open(exporting)
     changeType()
