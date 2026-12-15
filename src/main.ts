@@ -33,6 +33,8 @@ try{start()}catch(e){
   document.body.classList.add('unavailable')
   loading.hidden=false
   loading.textContent=String(e)
+}finally{
+  document.body.classList.remove('booting')
 }
 function start(){
   const view=studio(canvas,state)

@@ -188,3 +188,7 @@ dialog,aside{background:white}
 @media(max-width:650px) and (min-height:651px) and (max-height:719px){
  main:has(#settings:not([hidden])) #stage{inset:126px 0 282px}
 }
+.booting #loading{position:fixed;top:48%;color:#595954}
+.booting #loading:before{content:"";display:block;width:24px;height:24px;margin:0 auto 12px;border-radius:50%;border:3px solid #d6d4cc;border-top-color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){.booting #loading:before{animation:spin .9s linear infinite}}
+@keyframes spin{to{transform:rotate(360deg)}}

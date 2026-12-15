@@ -30,8 +30,11 @@
   "description": "Make kinetic 3D sculptures, share editable designs and export high-resolution abstract wallpapers."
 }
 </script>
+<style>
+.booting header button,.booting main>:not(#stage){visibility:hidden}
+</style>
 </head>
-<body>
+<body class="booting">
 <header>
 <img src="./mark.svg" width="36" alt=""><strong>Forma</strong><span>Kinetic Studio</span>
 <a class="gallery-link" href="./gallery.html" title="Explore gallery" data-icon="grid">Gallery</a>
@@ -42,7 +45,7 @@
 </header>
 <main>
 <div id="stage"><canvas tabindex="0" aria-label="3D sculpture. Drag to orbit or use arrow keys."></canvas>
-<div id="loading">Opening the 3D wallpaper studio…</div></div>
+<div id="loading" role="status">Opening the 3D wallpaper studio…</div></div>
 <section aria-label="Choose a sculpture">
 <small><i></i>FORM <span id="counter">01 / 05</span></small>
 <h1 aria-live="polite">Helix</h1>
