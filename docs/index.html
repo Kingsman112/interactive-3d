@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forma — Free 3D Wallpaper Generator &amp; Kinetic Art Studio</title>
-<meta name="description" content="Create moving 3D sculptures in your browser. Remix a daily design, share an interactive link, or download a phone or 4K desktop wallpaper. Free, no signup.">
+<title>Forma — Free Animated Wallpaper Generator &amp; 3D Name Maker</title>
+<meta name="description" content="Create 3D name animations, music visualizers and animated wallpapers in your browser. Export seamless MP4, GIF and WebM loops or a 4K PNG for free.">
 <link rel="canonical" href="https://kingsman112.github.io/interactive-3d/">
 <meta name="theme-color" content="#f4f3ef">
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forma">
-<meta property="og:title" content="Forma — Free 3D Wallpaper Generator &amp; Kinetic Art Studio">
-<meta property="og:description" content="Create moving 3D sculptures in your browser. Remix a daily design, share an interactive link, or download a phone or 4K desktop wallpaper. Free, no signup.">
+<meta property="og:title" content="Forma — Free Animated Wallpaper Generator &amp; 3D Name Maker">
+<meta property="og:description" content="Create 3D name animations, music visualizers and animated wallpapers in your browser. Export seamless MP4, GIF and WebM loops or a 4K PNG for free.">
 <meta property="og:url" content="https://kingsman112.github.io/interactive-3d/">
 <meta property="og:image" content="https://kingsman112.github.io/interactive-3d/forma.png">
 <meta property="og:image:width" content="1200">
@@ -31,31 +31,43 @@
 }
 </script>
 <style>.booting header button,.booting main>:not(#stage){visibility:hidden}</style>
-  <script type="module" crossorigin src="./assets/studio-BntB2QU_.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/webgl-BudV_7OO.js">
-  <link rel="modulepreload" crossorigin href="./assets/renderer-6p7hXs9d.js">
-  <link rel="stylesheet" crossorigin href="./assets/style-BtJ4nI6Q.css">
+  <script type="module" crossorigin src="./assets/studio-HFblBFOc.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/style-CrbeZdtX.js">
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
+  <link rel="modulepreload" crossorigin href="./assets/webgl-Ht_No-id.js">
+  <link rel="modulepreload" crossorigin href="./assets/renderer-BPqWKQdD.js">
+  <link rel="modulepreload" crossorigin href="./assets/objects-DPF22iMg.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-BEgIsB9o.js">
+  <link rel="modulepreload" crossorigin href="./assets/scene-BilwR_o8.js">
+  <link rel="stylesheet" crossorigin href="./assets/style-DjFI2ZKZ.css">
 </head>
 <body class="booting">
 <header>
 <img src="./mark.svg" width="36" alt=""><strong>Forma</strong><span>Kinetic Studio</span>
 <a class="gallery-link" href="./gallery.html" title="Explore gallery" data-icon="grid">Gallery</a>
+<button id="theme" title="Dark mode" aria-pressed="false" data-icon="moon"></button>
 <button id="help" title="Help and keyboard shortcuts" data-icon="help"></button>
 <button id="reset" title="Restore defaults (R)" data-icon="reset">Reset</button>
 <button id="share" data-icon="share" title="Share design">Share</button>
-<button id="export" data-icon="download" title="Export PNG">Export</button>
+<button id="export" data-icon="download" title="Export image or animation">Export</button>
 </header>
 <main>
 <div id="stage"><canvas tabindex="0" aria-label="3D sculpture. Drag to orbit or use arrow keys."></canvas>
 <div id="loading" role="status">Opening the 3D wallpaper studio…</div></div>
 <section aria-label="Choose a sculpture">
-<small><i></i>FORM <span id="counter">01 / 05</span></small>
+<small><i></i><span id="category">FORM</span> <span id="counter">01 / 05</span></small>
 <h1 aria-live="polite">Helix</h1>
 <button id="prev" title="Previous form" data-icon="left"></button>
 <button id="next" title="Next form" data-icon="right"></button>
 <button id="shuffle" title="Shuffle design (S)" data-icon="shuffle"></button>
 <button id="daily" title="Try the daily remix" data-icon="sun">Daily remix</button>
 </section>
+<div class="tools" aria-label="Creative tools" role="group">
+  <button id="type" data-icon="type" title="Create a 3D name">3D name</button>
+  <button id="photo" data-icon="photo" title="Create a photo relief">Photo</button>
+  <button id="sound" data-icon="sound" aria-pressed="false" title="Sound and microphone">Sound</button>
+  <button id="effects" data-icon="spark" title="Materials and particles">Effects</button>
+</div>
 <aside>
 <h2>Parameters<button id="collapse" aria-controls="settings" title="Toggle parameters" aria-expanded="true" data-icon="adjust"></button></h2>
 <div id="settings">
@@ -79,33 +91,96 @@
 <dialog id="help-dialog" aria-labelledby="guide"><button title="Close" data-icon="close"></button><h2 id="guide">Studio guide</h2>
 <p>Make a 3D wallpaper in Forma. Pick a sculpture from the <a href="./gallery.html">gallery</a> or try the daily remix. Everyone starts with the same design each day at midnight UTC.</p>
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
-<p>Choose a form with the arrows beside its name or use keys 1–5. Press S to shuffle. Adjust the layers and finish, then export a PNG for your phone or desktop.</p>
+<p>Choose a form with the arrows beside its name or use keys 1–5. Press S to shuffle. Adjust the layers and finish, then export an animation or still image. The arrows return to sculptures from a name or photo.</p>
 <p>Share puts your settings into a link that anyone can open and edit. Your design stays in your browser until you send the link.</p>
+<p>Choose 3D name for dimensional lettering or Photo for a sculpted depth map. Effects changes materials, colors and particles. Audio reacts locally and does not appear in the soundtrack.</p>
+<p><a href="./gallery.html#community">Community gallery</a> · <a href="./insights.html">Privacy and activity</a></p>
 <p>Space pauses all motion. Auto-rotate controls the camera spin independently of the sculpture’s movement.</p>
 <p>F &nbsp; Fullscreen &nbsp; · &nbsp; R &nbsp; Reset &nbsp; · &nbsp; Esc &nbsp; Close</p></dialog>
 <dialog id="sharing" aria-labelledby="share-title">
   <button title="Close" data-icon="close"></button>
   <h2 id="share-title">Share your design</h2>
-  <p>Anyone with the link can open this sculpture in Forma and make their own version.</p>
+  <p id="share-note">Anyone with this link can open your design and make their own version.</p>
   <input id="url" type="text" readonly aria-label="Design link">
   <div class="actions">
     <button id="native" data-icon="share" hidden>Share…</button>
     <button class="primary" id="copy" data-icon="copy">Copy link</button>
   </div>
+  <a id="submit-work" target="_blank" rel="noopener noreferrer">Submit to the community on GitHub</a>
   <output id="feedback" role="status"></output>
 </dialog>
 <dialog id="exporting" aria-labelledby="export-title">
   <button title="Close" data-icon="close"></button>
-  <h2 id="export-title">Export PNG</h2>
-  <div class="preview"><img id="print" alt="Export preview"></div>
-  <label for="format">Image size</label>
-  <select id="format">
-    <option value="view">Current view</option>
-    <option value="phone">Phone wallpaper · 1440 × 3200</option>
-    <option value="desktop">4K desktop · 3840 × 2160</option>
-    <option value="square">Square post · 2048 × 2048</option>
+  <h2 id="export-title">Export design</h2>
+  <div class="preview"><img id="print" alt="Export preview"><video id="loop" autoplay muted loop playsinline hidden></video></div>
+  <label for="kind">File type</label>
+  <select id="kind">
+    <option value="mp4">MP4 · animated video</option>
+    <option value="webm">WebM · animated video</option>
+    <option value="gif">GIF · looping animation</option>
+    <option value="png">PNG · still image</option>
+    <option value="cutout">PNG · transparent still</option>
   </select>
-  <div class="actions"><a class="primary" id="save" data-icon="download" download>Download PNG</a></div>
+  <div class="duo">
+    <div><label for="format">Size</label><select id="format"></select></div>
+    <div id="duration"><label for="length">Loop</label>
+    <select id="length"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option></select></div>
+  </div>
+  <div id="quality"><label for="resolution">Resolution</label><select id="resolution"></select></div>
+  <p id="motion-note">Silent loop. The last few seconds of audio activity shape the motion. Videos repeat when loop playback is on.</p>
+  <progress id="encoding" max="100" hidden></progress>
+  <div class="actions">
+    <button class="primary" id="render" data-icon="play">Create loop</button>
+    <a class="primary" id="save" data-icon="download" download hidden>Download</a>
+    <button id="cancel" hidden>Cancel</button>
+  </div>
   <output id="progress" role="status"></output>
+</dialog>
+<dialog id="type-dialog" aria-labelledby="name-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="name-title">Your 3D identity</h2>
+  <form id="lettering">
+    <label for="letters">Name or initials</label>
+    <input id="letters" maxlength="18" type="text" autocomplete="off" required placeholder="Your name">
+    <div class="inks"><label>Top <input type="color" id="top"></label><label>Base <input type="color" id="bottom"></label></div>
+    <p>Your letters set the shape and motion. Try a short name for a bolder result.</p>
+    <div class="actions"><button class="primary">Create 3D name</button></div>
+    <output role="status" id="type-status"></output>
+  </form>
+</dialog>
+<dialog id="photo-dialog" aria-labelledby="photo-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="photo-title">Photo relief</h2>
+  <p>Turn light and shadow into a moving 3D surface. Your image stays on this device. Export the result as a file to share it.</p>
+  <label for="picture">JPG, PNG, WebP or AVIF · up to 24 MB</label>
+  <input id="picture" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+  <output role="status" id="photo-status"></output>
+</dialog>
+<dialog id="sound-dialog" aria-labelledby="sound-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="sound-title">Sound reactive</h2>
+  <p>Play a track or use your microphone to animate the scene. Sound stays on your device. The microphone never plays through your speakers.</p>
+  <label for="song">Local music</label>
+  <input type="file" id="song" accept="audio/*">
+  <audio controls loop id="music" hidden></audio>
+  <meter id="volume" min="0" max="1" aria-label="Audio activity"></meter>
+  <div class="actions"><button id="mic" class="pill">Use mic</button><button id="disconnect" class="pill">Stop audio</button></div>
+  <output id="listening" role="status">No audio connected</output>
+</dialog>
+<dialog id="effects-dialog" aria-labelledby="effects-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="effects-title">Effects</h2>
+  <label for="material">Material</label>
+  <select id="material"></select>
+  <label for="sky">Particles</label>
+  <select id="sky"></select>
+  <div class="inks"><label>Top <input type="color" id="paint1"></label><label>Base <input type="color" id="paint2"></label></div>
+  <p>Particles use the dark studio. Switch back with the theme button.</p>
+  <div class="actions"><button id="done" class="primary">Done</button></div>
+</dialog>
+<dialog id="challenge" aria-labelledby="brief">
+  <button title="Close" data-icon="close"></button><h2 id="brief">Daily remix</h2>
+  <p id="prompt"></p><p>Open today’s starting design, then use Share to enter your version in the community gallery.</p>
+  <div class="actions"><button id="begin" class="primary">Start challenge</button></div>
 </dialog>
 </body></html>

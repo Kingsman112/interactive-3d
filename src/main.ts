@@ -1,12 +1,17 @@
+import {count} from "./activity"
 import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
-import {forms,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {today,forms,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {creative} from './creative'
+import {connectSound} from './sound'
+import {supportsName} from './objects'
 import {connectOutput} from './output'
 
 const get=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
 const canvas=get<HTMLCanvasElement>('canvas')
 const state=decode(location.hash) ?? defaults()
+if(!supportsName(state.name))state.name=''
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 if(reduced)state.playing=false
 const loading=get('#loading')
@@ -38,12 +43,19 @@ try{start()}catch(e){
 }
 function start(){
   const view=studio(canvas,state)
+  count('studio')
+  if(location.hash==='#daily')count('daily')
+  if(/^#v[12]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
-  connectOutput(view,state)
+  const audio=connectSound(()=>{state.playing=true;sync()})
+  view.setAudio(audio.sample)
+  connectOutput(view,state,audio)
+  const effects=creative(view,state,sync,next=>{setHash('');load(next)})
   const events=new AbortController()
   const signal=events.signal
   window.addEventListener('pagehide',e=>{
-    if(!e.persisted){view.dispose();events.abort();compact.onchange=null}
+    audio.stop()
+    if(!e.persisted){audio.dispose();view.dispose();events.abort();compact.onchange=null}
   },{signal})
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()
@@ -57,10 +69,10 @@ function start(){
     button.title=name
     button.setAttribute('aria-label',name)
     button.style.setProperty('--paint',bottom?'linear-gradient('+color+','+bottom+')':color)
-    button.onclick=()=>{state.finish=index;sync()}
+    button.onclick=()=>{state.finish=index;state.colors='';sync()}
     get('#colors').append(button)
     updates.push(()=>{
-      button.setAttribute('aria-pressed',String(state.finish===index))
+      button.setAttribute('aria-pressed',String(!state.colors && state.finish===index))
       if(state.finish===index)get('#finish').textContent=name
     })
   })
@@ -83,8 +95,18 @@ function start(){
   sliders.forEach(([key,label,min,max,step,unit])=>slider(key,label,min,max,step,unit))
   function sync(){
     updates.forEach(fn=>fn())
-    get('h1').textContent=forms[state.form]
-    get('#counter').textContent='0'+(state.form+1)+' / 05'
+    effects()
+    if(state.colors)get('#finish').textContent='Custom'
+    const special=!!state.name || view.hasPhoto()
+    const sliderLabels=document.querySelectorAll<HTMLElement>('#geometry .label')
+    const labels=special?['Depth','Wave','Thickness']:['Layers','Twist','Spacing']
+    sliderLabels.forEach((el,i)=>{
+      el.firstChild!.textContent=labels[i]
+      el.parentElement!.querySelector('input')!.setAttribute('aria-label',labels[i])
+    })
+    get('#category').textContent=special?'CREATE':'FORM'
+    get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Relief':forms[state.form]
+    get('#counter').textContent=special?'':'0'+(state.form+1)+' / 05'
     get('#auto').setAttribute('aria-checked',String(state.auto))
     const play=get('#play')
     play.innerHTML=icon(state.playing?'pause':'play')
@@ -97,7 +119,9 @@ function start(){
   }
   sync()
   function zoom(value:number){state.zoom=clamp(Math.round(value),50,200);sync()}
-  function form(index:number){state.form=(index+forms.length)%forms.length;sync()}
+  function form(index:number){
+    if(state.name || view.hasPhoto()){view.clearPhoto();state.name='';setHash('')}
+    state.form=(index+forms.length)%forms.length;sync()}
   get('#prev').onclick=()=>form(state.form-1)
   get('#next').onclick=()=>form(state.form+1)
   get('#minus').onclick=()=>zoom(state.zoom-10)
@@ -105,6 +129,8 @@ function start(){
   get('#auto').onclick=()=>{state.auto=!state.auto;sync()}
   get('#play').onclick=()=>{state.playing=!state.playing;sync()}
   function load(next:State){
+    view.clearPhoto()
+    if(!supportsName(next.name))next.name=''
     Object.assign(state,next)
     if(reduced)state.playing=false
     view.reset()
@@ -114,8 +140,10 @@ function start(){
   function setHash(value:string){
     history.replaceState(null,'',location.pathname+location.search+value)
   }
-  get('#reset').onclick=()=>{setHash('');load(defaults())}
-  get('#daily').onclick=()=>{setHash('#daily');load(daily())}
+  get('#reset').onclick=()=>{audio.stop();setHash('');load(defaults())}
+  const challenge=get<HTMLDialogElement>('#challenge')
+  get('#daily').onclick=()=>{get('#prompt').textContent=today();challenge.showModal()}
+  get('#begin').onclick=()=>{challenge.close();count('daily');setHash('#daily');load(daily())}
   get('#shuffle').onclick=()=>{
     const next=remix()
     next.playing=state.playing
@@ -123,7 +151,7 @@ function start(){
     setHash(encode(next))
     load(next)
   }
-  get('.gallery-link').onclick=()=>setHash(encode(view.snapshot()))
+  get('.gallery-link').onclick=()=>{if(!view.hasPhoto())setHash(encode(view.snapshot()))}
   window.addEventListener('hashchange',()=>{
     document.querySelectorAll('dialog[open]').forEach(el=>(el as HTMLDialogElement).close())
     load(decode(location.hash) ?? defaults())

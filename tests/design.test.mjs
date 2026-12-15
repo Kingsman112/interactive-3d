@@ -40,3 +40,28 @@ test('Malformed or out-of-range settings cannot reach the renderer', () => {
     assert.equal(decode(hash), null)
   }
 })
+
+import { identity, loopPose } from '../src/design.ts'
+
+test('3D identity links keep the material, name, color and effects',()=>{
+  for(const name of ['Mia','Άννα','Zoë','Яна','X & Y / 2']){
+    const s={...identity(name),colors:'abcdefaf3490'}
+    const hash=encode(s)
+    assert.equal(decode(hash).name,name)
+    assert.equal(encode(decode(hash)),hash)
+    assert.equal(decode(hash.replace('abcdefaf3490','bad')),null)
+    assert.equal(decode(hash.slice(0,hash.lastIndexOf('/')+1)+'%FF'),null)
+  }
+  assert.equal(encode(defaults()).startsWith('#v1/'),true)
+})
+
+test('Loop starts and ends at equivalent angles with spin on and off',()=>{
+  for(const auto of [true,false])for(const name of ['', 'Sky'])for(const speed of [.1,1,1.5,3]){
+    const s={...defaults(),name,auto,speed}
+    for(const key of ['phase','yaw']){
+      const a=loopPose(s,0)[key],b=loopPose(s,1)[key]
+      assert.ok(Math.abs(Math.cos(a)-Math.cos(b))<1e-10)
+      assert.ok(Math.abs(Math.sin(a)-Math.sin(b))<1e-10)
+    }
+  }
+})

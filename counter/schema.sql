@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS totals (
+  day TEXT NOT NULL,
+  event TEXT NOT NULL,
+  hits INTEGER NOT NULL,
+  PRIMARY KEY (day,event)
+);
