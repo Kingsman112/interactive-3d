@@ -4,7 +4,7 @@ import {liquids,rocks,type Liquid} from './design'
 type Name = Liquid['name']
 
 // The same shape codes select the deformation for the color and shadow passes.
-const code=(name:Name)=>liquids.findIndex(l=>l.name===name)+1
+export const code=(name:Name)=>liquids.findIndex(l=>l.name===name)+1
 
 class Trefoil extends T.Curve<T.Vector3>{
   constructor(){super()}
@@ -76,6 +76,14 @@ export function liquidModels(material:T.ShaderMaterial){
 // Keep the deformation periodic. Local tangent sampling in finish.ts then
 // follows both the moving silhouette and the pressure from the pointer.
 export const liquidShader=`
+const float FOLD=${code('Fold')}.;
+uniform vec3 blockShape;
+uniform vec4 layoutInfo;
+vec3 unroll(vec3 p){
+  vec3 d=normalize(p);
+  vec3 v=pow(abs(d),vec3(blockShape.y));
+  return d/pow(v.x+v.y+v.z,1./blockShape.y);
+}
 const float MERCURY=${code('Mercury')}.;
 const float HALO=${code('Halo')}.;
 const float LOTUS=${code('Lotus')}.;
@@ -131,11 +139,11 @@ vec3 sculpt(vec3 p){
     float flute=cos(11.*a+4.*d.z+.85*sin(phase));
     return d*vec3(1.82,1.82,1.36)*(1.+r*r*.083*flute+.035*sin(phase*2.+d.z*4.));
   }
-  if(orb==${code('Fold')}.) {
-    vec3 d=normalize(p);
-    vec3 v=pow(abs(d),vec3(5.));
-    vec3 block=d*1.37/pow(v.x+v.y+v.z,.2);
-    float angle=block.y*(.38+.24*sin(phase));
+  if(orb==FOLD) {
+    vec3 block=1.37*unroll(p);
+    float angle=block.y*(.38+.24*sin(phase))*blockShape.x;
+    // Leave a broad writing surface while keeping the twist at the ends.
+    if(layoutInfo.x>0.)angle*=.23+.77*pow(abs(block.y/1.37),1.65);
     float c=cos(angle),s=sin(angle);
     block.xz=mat2(c,s,-s,c)*block.xz;
     return block;

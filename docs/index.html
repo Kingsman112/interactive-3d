@@ -31,15 +31,15 @@
 }
 </script>
 <style>.booting header button,.booting main>:not(#stage){visibility:hidden}</style>
-  <script type="module" crossorigin src="./assets/studio-Bm1Q6U7X.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/style-Des0kArX.js">
+  <script type="module" crossorigin src="./assets/studio-CtGhB23X.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/style-D596Zs5i.js">
   <link rel="modulepreload" crossorigin href="./assets/webgl-BXVC49Iv.js">
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
   <link rel="modulepreload" crossorigin href="./assets/renderer-CvR_dsII.js">
   <link rel="modulepreload" crossorigin href="./assets/objects-BX1knHco.js">
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-CUpfbLAR.js">
-  <link rel="modulepreload" crossorigin href="./assets/scene-HsHvIUWZ.js">
-  <link rel="stylesheet" crossorigin href="./assets/style-BlOQ6WEg.css">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-DVj9iciA.js">
+  <link rel="modulepreload" crossorigin href="./assets/scene-BSlR178C.js">
+  <link rel="stylesheet" crossorigin href="./assets/style-BmZ3YQ3K.css">
 </head>
 <body class="booting">
 <header>
@@ -63,6 +63,7 @@
 <button id="daily" title="Try the daily remix" data-icon="sun">Daily remix</button>
 </section>
 <div class="tools" aria-label="Creative tools" role="group">
+  <button id="engrave" data-icon="pen" aria-controls="engraver" aria-expanded="false" hidden>Engrave</button>
   <button id="type" data-icon="type" title="Create a 3D name">3D name</button>
   <button id="photo" data-icon="photo" title="Create a photo relief">Photo</button>
   <button id="sound" data-icon="sound" aria-pressed="false" title="Sound and microphone">Sound</button>
@@ -81,6 +82,51 @@
 <div id="motion"></div>
 </div>
 </aside>
+<div id="engraver" role="region" aria-labelledby="engrave-title" hidden>
+  <h2 id="engrave-title">Engrave Fold<button id="engrave-close" title="Close editor" data-icon="close"></button></h2>
+  <div class="fold-tabs" role="group" aria-label="Engraving settings">
+    <button aria-controls="letter-panel" aria-pressed="true">Lettering</button>
+    <button aria-controls="detail-panel" aria-pressed="false">Placement</button>
+    <button aria-controls="stone-panel" aria-pressed="false">Stone</button>
+  </div>
+  <div class="fold-scroll">
+    <div id="letter-panel">
+      <label for="inscription">Name or initials <output id="letter-count"></output></label>
+      <input type="text" id="inscription" maxlength="24" placeholder="Your name" autocomplete="off" dir="auto">
+      <input type="text" id="caption" maxlength="24" placeholder="Second line or date (optional)" aria-label="Second line or date" autocomplete="off" dir="auto">
+      <div class="duo">
+        <div><label for="font">Typeface</label><select id="font"></select></div>
+        <div><label for="relief">Technique</label><select id="relief"></select></div>
+      </div>
+      <div id="metals">
+        <div class="fold-label">Finish <output id="metal-title"></output></div>
+        <div id="metal-options" class="samples" role="group" aria-label="Letter finish"></div>
+        <label class="pigment" hidden>Enamel color<input type="color" id="enamel"></label>
+      </div>
+      <label for="ornament">Decoration</label><select id="ornament"></select>
+    </div>
+    <div id="detail-panel" hidden>
+      <div id="type-tuning"></div>
+      <label for="repeat">Engrave on</label><select id="repeat"></select>
+      <p id="repeat-note"></p>
+    </div>
+    <div id="stone-panel" hidden>
+      <div class="fold-label">Marble <output id="stone-title"></output></div>
+      <div id="stone-options" class="samples" role="group" aria-label="Marble style"></div>
+      <div class="duo">
+        <label class="pigment">Base<input type="color" id="stone"></label>
+        <label class="pigment">Veins<input type="color" id="vein"></label>
+      </div>
+      <div id="stone-tuning"></div>
+      <button id="restore-stone">Restore white marble</button>
+    </div>
+  </div>
+  <div class="fold-actions">
+    <button id="erase">Clear text</button>
+    <button id="front" class="pill">Front view</button>
+    <button id="apply-mark" class="primary">Done</button>
+  </div>
+</div>
 <nav aria-label="View">
 <button id="play" title="Pause motion (Space)"></button><b></b>
 <button id="minus" title="Zoom out" data-icon="minus"></button><output id="zoom"></output><button id="plus" title="Zoom in" data-icon="plus"></button><b></b>
@@ -94,6 +140,7 @@
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
 <p>Use the arrows beside the form name or press [ and ] to cycle through all 14 forms. Number keys 1–9 and 0 jump to the first ten. Press S to shuffle. Adjust the layers and finish, then export an animation or still image. The arrows return to sculptures from a name or photo.</p>
 <p>Share puts your settings into a link that anyone can open and edit. Your design stays in your browser until you send the link.</p>
+<p>On Fold, choose Engrave to put your name on the stone. Use Placement to tune size and depth, and Stone to customize the marble. Share links include both lines of text.</p>
 <p>Choose 3D name for dimensional lettering or Photo for a sculpted depth map. Open Effects to adjust lighting, materials, camera and quality. Choose Photo quality for a multi-sample PNG. Press 6 for Mercury. Use Next for Halo, Lotus, Drift, Knot and Ferro. Touch or hover over the chrome to sculpt it. Presets saves your settings locally. Audio reacts locally and does not appear in the soundtrack.</p>
 <p><a href="./gallery.html#community">Community gallery</a> · <a href="./insights.html">Privacy and activity</a></p>
 <p>Space pauses all motion. Auto-rotate controls the spin independently of the sculpture’s movement.</p>

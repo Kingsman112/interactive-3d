@@ -1,4 +1,4 @@
-import { cameras, qualities, lightingNames, identity, materials, palette, skies, validName, type State } from './design'
+import { cameras, qualities, lightingNames, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
 import { relief } from './photo'
 import { supportsName } from './objects'
 import { icon } from './icons'
@@ -107,7 +107,7 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
     try{
       const geometry=await relief(file,signal,status,input('manual-map').checked)
       if(signal.aborted){geometry.userData.texture.dispose();geometry.dispose();return}
-      load({...s,name:'',yaw:0,pitch:0,zoom:100,twist:290,material:0,phase:0,auto:true,camera:0,exposure:100,layers:32})
+      load({...s,fold:foldDefaults(),name:'',yaw:0,pitch:0,zoom:100,twist:290,material:0,phase:0,auto:true,camera:0,exposure:100,layers:32})
       view.usePhoto(geometry)
       sync()
       dialog('photo').close()

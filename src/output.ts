@@ -1,5 +1,5 @@
 import {count} from "./activity"
-import {encode, forms, type State} from './design'
+import {encode, forms, inscribed, type State} from './design'
 import type {studio} from './scene'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -36,7 +36,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     issue.searchParams.set('title','[Forma] '+(state.name?'3D type':forms[state.form])+' remix')
     issue.searchParams.set('body','My Forma design\n\n'+link.href+'\n\nVote with a thumbs up on this post.')
     el<HTMLAnchorElement>('submit-work').href=issue.href
-    el('share-note').textContent=(state.name?'Your text is included in this link. ':'')+'Anyone with the link can remix it. Submitting to the gallery makes your design and GitHub name public.'
+    el('share-note').textContent=(state.name||inscribed(state)?'Your text is included in this link. ':'')+'Anyone with the link can remix it. Submitting to the gallery makes your design and GitHub name public.'
     feedback.textContent = ''
     native.hidden = !navigator.share
     open(sharing)

@@ -14,6 +14,16 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
 - Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
 
+### Engrave a name on Fold
+
+Open [Fold](https://kingsman112.github.io/interactive-3d/#fold) and select **Engrave**. Type a name, initials or a message. Add a second line for a date or dedication. Each line fits up to 24 characters and scales to the face. Shorter lines stay larger. Glyph coverage depends on the chosen font and device.
+
+- **Lettering** offers four typefaces, inlaid, carved and raised styles, and optional diamonds or a fine frame. Choose gold, rose gold, platinum, onyx, stone or custom enamel for inlaid and raised lettering.
+- **Placement** adjusts size, height, spacing and bevel depth. With Auto-rotate on, **Front face** gently rocks the inscription toward you. **Four sides** repeats the design around a full turn. Drag the stone to inspect it and use **Front view** to return.
+- **Stone** offers six marbles, custom base and vein colors, vein contrast, twist and corner sharpness. Picking a marble restores Marble if you tried a different material in Effects.
+
+Select **Done**, then use Presets, Share or Export as usual. Both lines are included in shared links and saved designs. **Clear text** removes both lines. The separate **3D name** tool creates freestanding letters.
+
 ### Material studies
 
 Try [Dew](https://kingsman112.github.io/interactive-3d/#dew) in amber, [Shell](https://kingsman112.github.io/interactive-3d/#shell) in pearl or [Fold](https://kingsman112.github.io/interactive-3d/#fold) in marble. Select any of these finishes under **Effects → Material**. The shaders simulate amber absorption, pearlescent reflections and mineral veins procedurally.
@@ -97,6 +107,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
 - `src/lighting.ts` and `src/finish.ts` implement GGX lighting, Fresnel, procedural softbox reflections, shadow mapping and simulated crystal facets. Photo mode combines jittered light and camera samples. These are real-time shading approximations.
+- `src/engraving.ts` fits the text into a local mask and shades its bevels using the deformed Fold surface. The depth is a lighting effect. Local typefaces include Cormorant Garamond and Dancing Script under the SIL Open Font License in [public/licenses](public/licenses/).
 - `src/liquids.ts` builds the ring and trefoil on first use, draws the droplets with instancing and defines the periodic surface displacements for all six chrome forms.
 - `src/motion.ts` advances a coupled spring chain in fixed 1/120 second steps and provides periodic camera paths for previews and exports.
 - `src/photo.ts` and `src/depth.worker.ts` run Depth Anything V2 Small locally via ONNX Runtime Web. The first AI-assisted photo requests about 38 MB from this site. The worker terminates after inference or cancellation. An edge-aware filter and a perspective-corrected textured mesh preserve the source framing. Brightness relief remains an option for browsers without WebAssembly SIMD.

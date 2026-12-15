@@ -166,3 +166,66 @@ test('Showcase finishes survive sharing and work on Mercury',()=>{
     assert.deepEqual(decode(encode(custom)),custom)
   }
 })
+
+import {foldDefaults,foldRanges,inscribed} from '../src/design.ts'
+
+test('Fold keeps a separate two-line inscription, finishes, placement and stone in shared designs',()=>{
+  const s=decode('#fold')
+  assert.equal(encode(s).startsWith('#v3/'),true)
+  Object.assign(s.fold,{inscription:'Zoë & Яна / 東京',caption:'03 · 2026 #1 💛',font:2,metal:5,relief:2,
+    ornament:2,size:71,elevation:-13,tracking:8,depth:93,repeat:1,veins:39,curl:117,edge:7,
+    stone:'#172a32',vein:'#fbce89',enamel:'#156e54'})
+  const hash=encode(s)
+  assert.ok(hash.startsWith('#v4/'))
+  assert.deepEqual(decode(hash),s)
+  assert.equal(s.name,'')
+  assert.equal(inscribed(s),true)
+  assert.deepEqual(decode('#fold').fold,foldDefaults())
+  assert.equal(encode({...s,form:5}),encode({...s,form:5,fold:foldDefaults()}))
+  assert.deepEqual(decode(encode({...s,name:'ABC'})).fold,foldDefaults())
+})
+
+test('Fold validates both lines, colors, form, control ranges and URL structure',()=>{
+  const s=decode('#fold')
+  s.fold.inscription='Fold'
+  const hash=encode(s)
+  const edit=(index,value)=>{
+    const a=hash.split('/')
+    a[index]=value
+    return decode(a.join('/'))
+  }
+  for(const [i,v] of [[1,'5'],[17,'Nova'],[24,'%FF'],[24,'a'.repeat(25)],[25,'%00'],[24,'%0A'],
+    [25,'%E2%80%AE'],[26,'orange'],[27,'fff'],[28,'ffffff1'],[29,'1.5'],[30,'']]){
+    assert.equal(edit(i,v),null)
+  }
+  assert.equal(decode(hash+'/0'),null)
+  assert.equal(decode(hash.slice(0,hash.lastIndexOf('/'))),null)
+  for(const [i,[min,max]] of Object.values(foldRanges).entries()){
+    assert.equal(edit(i+29,min-1),null)
+    assert.equal(edit(i+29,max+1),null)
+    assert.ok(edit(i+29,min) && edit(i+29,max))
+  }
+})
+
+test('Fold engraving stays front-facing in loops unless four sides are selected',()=>{
+  const s=decode('#fold')
+  s.fold.inscription='Ana'
+  assert.equal(loopPose(s,.5).yaw,s.yaw)
+  assert.equal(loopPose(s,1).phase,s.phase+2*Math.PI)
+  s.fold.repeat=1
+  assert.equal(loopPose(s,.5).yaw,s.yaw+Math.PI)
+  s.auto=false
+  assert.equal(loopPose(s,.5).yaw,s.yaw)
+  s.fold.inscription=''
+  assert.equal(inscribed(s),false)
+  s.fold.caption='2026'
+  assert.equal(inscribed(s),true)
+})
+
+test('Stone-only settings round-trip, including maximum length Unicode lines',()=>{
+  const s=decode('#fold')
+  Object.assign(s.fold,{stone:'#011152',curl:0,veins:15})
+  assert.deepEqual(decode(encode(s)),s)
+  s.fold.inscription=s.fold.caption='語'.repeat(24)
+  assert.deepEqual(decode(encode(s)),s)
+})

@@ -35,7 +35,33 @@ export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
 export const cameras=['Manual','Orbit','Dolly','Crane']
 export const qualities=['Auto','Performance','Balanced','Ultra','Photo']
 export const skies=['Studio','Stardust','Galaxy']
+// Numeric order and ranges are shared by the Fold editor and v4 links.
+export const fonts=['Classic','Modern','Script','Italic']
+export const inlays=[
+  ['Gold','#f2b341'],['Rose gold','#ec987a'],['Platinum','#ccd6e3'],
+  ['Onyx','#272430'],['Stone','#ded5c1'],['Enamel','#3069b5']
+]
+export const marbles=[
+  ['Carrara','#e7e6e1','#424654'],['Nero','#171822','#d6a655'],
+  ['Jade','#12433d','#b0dfbe'],['Blush','#e7bbb7','#97574e'],
+  ['Lapis','#152955','#d2ad69'],['Ivory','#e6d3af','#865437']
+]
+export const foldRanges={
+  font:[0,fonts.length-1], metal:[0,inlays.length-1], relief:[0,2], ornament:[0,2],
+  size:[35,100], elevation:[-45,45], tracking:[0,24], depth:[0,100], repeat:[0,1],
+  veins:[0,150], curl:[0,125], edge:[3,12]
+} as const
+export const foldDefaults=()=>({
+  inscription:'', caption:'', font:0, metal:0, relief:0, ornament:1,
+  size:92, elevation:0, tracking:3, depth:60, repeat:0,
+  stone:marbles[0][1], vein:marbles[0][2], enamel:'#225cad', veins:100, curl:100, edge:5
+})
+export type Fold=ReturnType<typeof foldDefaults>
+export const isFold=(s:State)=>!s.name && liquidFor(s.form)?.name==='Fold'
+export const inscribed=(s:State)=>isFold(s) && !!(s.fold.inscription || s.fold.caption)
+export const facingFront=(s:State)=>inscribed(s) && !s.fold.repeat
 export const defaults = () => ({
+  fold:foldDefaults(),
   rig:0, camera:0, travel:65, elastic:75, gloss:100, exposure:100,
   form: 0, layers: 32, twist: 210, spacing: 12, speed: 1, auto: true, playing: true,
   name: "", dark: false, material: 0, sky: 0, colors: "",
@@ -86,13 +112,22 @@ export function daily(now = Date.now()): State {
   })
 }
 
+const foldKeys=Object.keys(foldRanges) as (keyof typeof foldRanges)[]
+export function validLine(line:string){
+  return line.length<=24 && line===line.trim() && !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(line)
+}
 const angle = (value: number) => Number((value % (Math.PI * 2)).toFixed(5))
 export function encode(s: State) {
   const base = '#v1/' + [s.form, s.finish, s.layers, s.twist, s.spacing, Math.round(s.speed * 10),
     Number(s.auto), Number(s.playing), s.zoom, angle(s.yaw), angle(s.pitch), angle(s.phase)].join('/')
   const extra=[s.rig,s.camera,s.travel,s.elastic,s.gloss,s.exposure]
   if(liquidFor(s.form) || s.material>3 || extra.join()!=='0,0,65,75,100,100'){
-    return base.replace('#v1/','#v3/')+'/'+[Number(s.dark),s.material,s.sky,s.colors,encodeURIComponent(s.name),...extra].join('/')
+    const link=base.replace('#v1/','#v3/')+'/'+[Number(s.dark),s.material,s.sky,s.colors,encodeURIComponent(s.name),...extra].join('/')
+    if(!isFold(s))return link
+    const f=s.fold, original=foldDefaults()
+    if(!Object.keys(original).some(key=>f[key as keyof Fold]!==original[key as keyof Fold]))return link
+    return link.replace('#v3/','#v4/')+'/'+[encodeURIComponent(f.inscription),encodeURIComponent(f.caption),
+      f.stone.slice(1),f.vein.slice(1),f.enamel.slice(1),...foldKeys.map(k=>f[k])].join('/')
   }
   if(!s.name && !s.dark && !s.material && !s.sky && !s.colors) return base
   return base.replace('#v1/', '#v2/') + '/' + [Number(s.dark), s.material, s.sky, s.colors, encodeURIComponent(s.name)].join('/')
@@ -128,11 +163,30 @@ export const today = () => challenges[Math.floor(Date.now()/86400000)%challenges
 export function loopPose(s: State, fraction: number, relief=false) {
   const cycle = Math.PI * 2 * fraction
   const turns = Math.max(1, Math.round(s.speed))
-  return {phase:s.phase + cycle*turns, yaw:s.yaw + (s.auto && !s.name && !relief && !rocks(s.form) ? cycle : 0)}
+  return {phase:s.phase + cycle*turns, yaw:s.yaw + (s.auto && !s.name && !relief && !rocks(s.form) && !facingFront(s) ? cycle : 0)}
 
 }
 
 export function decode(hash: string): State | null {
+  if(hash.startsWith('#v4/') && hash.length<900){
+    const a=hash.split('/')
+    if(a.length!==29+foldKeys.length)return null
+    const state=decode('#v3/'+a.slice(1,24).join('/'))
+    if(!state || !isFold(state) || !a.slice(26,29).every(x=>/^[a-f0-9]{6}$/i.test(x)))return null
+    const f=state.fold
+    try{
+      f.inscription=decodeURIComponent(a[24])
+      f.caption=decodeURIComponent(a[25])
+    }catch{return null}
+    if(!validLine(f.inscription)||!validLine(f.caption))return null
+    f.stone='#'+a[26];f.vein='#'+a[27];f.enamel='#'+a[28]
+    for(const [i,key] of foldKeys.entries()){
+      const v=a[29+i], [min,max]=foldRanges[key]
+      if(!/^-?\d{1,3}$/.test(v)||+v<min||+v>max)return null
+      f[key]=+v
+    }
+    return state
+  }
   if(hash.startsWith('#v3/') && hash.length<520){
     const parts=hash.split('/')
     if(parts.length!==24 || !/^\d{1,2}$/.test(parts[14]) || !materials[+parts[14]])return null

@@ -1,10 +1,11 @@
 import * as T from 'three'
-import {liquidShader} from './liquids'
+import {engravingShader, type engraving} from './engraving'
+import {code,liquidShader} from './liquids'
 import { studioLighting, type lighting } from './lighting'
 import type {SoftBody} from './motion'
 
 const vertex=`
-varying vec3 n,point,local;
+varying vec3 n,point,local,blockCoord;
 varying vec2 photoUV;
 varying float cap,layer;
 uniform float last,height,phase,beat,bend,orb,style,elastic;
@@ -44,6 +45,7 @@ vec3 surface(vec3 p){
 void main(){
   vec3 p=position;
   local=position;
+  blockCoord=orb==FOLD?unroll(position):vec3(0.);
   photoUV=uv;
   #ifdef USE_INSTANCING
     mat3 m=mat3(instanceMatrix);
@@ -89,7 +91,8 @@ varying vec2 photoUV;
 uniform vec3 paint,base;
 uniform float style,phase,beat,dark,orb,gloss;
 uniform sampler2D photoMap;
-`+studioLighting+`
+`+studioLighting+engravingShader+`
+const float FOLD=${code("Fold")}.;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 // Continuous stone grain anchored in object space.
 float grain(vec3 p){
@@ -163,6 +166,14 @@ void main(){
     float vein=veins(local);
     float streak=.56*exp(-vein*8.)+.4*exp(-vein*52.);
     dye=mix(vec3(.8,.79,.75),vec3(.055,.062,.08),streak);
+    if(orb==FOLD){
+      streak=clamp(streak*blockShape.z,0.,1.);
+      if(layoutInfo.x>0. && (layoutInfo.w>.5 || blockCoord.z>abs(blockCoord.x))){
+        float band=abs(blockCoord.y-layoutInfo.y)/layoutInfo.x;
+        streak*=mix(.38,1.,smoothstep(.24,.67,band));
+      }
+      dye=mix(stone,veinColor,streak);
+    }
     rough=.26+.12*streak;
   }
   rough=clamp(rough*gloss,.045,.9);
@@ -199,12 +210,13 @@ void main(){
   if(style==5.)col=diamond(V,N)*(.7+.3*shade);
   if(style==4. || style==5. || style==7. || style==8. || style==10.)
     col*=mix(vec3(1.),.45+accent,style==5.?.29:.19);
+  if(orb==FOLD && layoutInfo.x>0.)engrave(col,alpha,N,V,dye);
   gl_FragColor=vec4(film(col*(1.+beat*.4)),alpha);
   #include <colorspace_fragment>
 }`
 
-export function coatings(rig:ReturnType<typeof lighting>,body:SoftBody){
-  const uniforms={...rig.uniforms,paint:{value:new T.Color()},base:{value:new T.Color()},last:{value:1},
+export function coatings(rig:ReturnType<typeof lighting>,body:SoftBody,mark:ReturnType<typeof engraving>){
+  const uniforms={...mark.uniforms,...rig.uniforms,paint:{value:new T.Color()},base:{value:new T.Color()},last:{value:1},
     style:{value:0},phase:{value:0},beat:{value:0},dark:{value:0},height:{value:1},bend:{value:0},
     elastic:{value:1},orb:{value:0},gloss:{value:1},cursor:{value:new T.Vector2()},
     springs:{value:body.positions},photoMap:{value:null as T.Texture|null}}

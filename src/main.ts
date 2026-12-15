@@ -4,6 +4,7 @@ import {icon} from './icons'
 import {studio,clamp} from './scene'
 import {today,forms,liquidFor,defaultMaterial,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
+import {foldEditor} from './fold-editor'
 import {creative} from './creative'
 import {connectSound} from './sound'
 import {supportsName} from './objects'
@@ -46,11 +47,12 @@ function start(){
   const view=studio(canvas,state)
   count('studio')
   if(location.hash==='#daily')count('daily')
-  if(/^#v[123]\//.test(location.hash) && decode(location.hash))count('shared')
+  if(/^#v[1234]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
   const audio=connectSound(()=>{state.playing=true;sync()})
   view.setAudio(audio.sample)
   connectOutput(view,state,audio)
+  const engraver=foldEditor(view,state,sync)
   const effects=creative(view,state,sync,next=>{setHash('');load(next)})
   library(view,(next,photo)=>{
     setHash('')
@@ -101,6 +103,7 @@ function start(){
   function sync(){
     updates.forEach(fn=>fn())
     effects()
+    engraver.update()
     if(state.colors)get('#finish').textContent='Custom'
     const special=!!state.name || view.hasPhoto()
     const sliderLabels=document.querySelectorAll<HTMLElement>('#geometry .label')
@@ -152,6 +155,9 @@ function start(){
       state.pitch=liquid.pitch
       state.phase=liquid.phase
     }else if(previous && state.material===oldMaterial)state.material=0
+    if(liquid?.name==='Fold' && (state.fold.inscription || state.fold.caption)){
+      state.yaw=-.16;state.pitch=.18
+    }
     if(liquid || previous)view.reset()
     view.release()
     setHash(encode(state))
@@ -164,6 +170,7 @@ function start(){
   get('#auto').onclick=()=>{state.auto=!state.auto;sync()}
   get('#play').onclick=()=>{state.playing=!state.playing;sync()}
   function load(next:State,keepPhoto=false){
+    if(engraver.open())engraver.close()
     if(!keepPhoto)view.clearPhoto()
     if(!supportsName(next.name))next.name=''
     Object.assign(state,next)
@@ -239,6 +246,13 @@ function start(){
   window.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]"))return
     const key=e.key.toLowerCase()
+    if(engraver.open()){
+      if(key==='escape'||(key==='enter' && e.target instanceof HTMLInputElement && e.target.type==='text' && !e.isComposing)){
+        e.preventDefault()
+        engraver.close()
+      }
+      return
+    }
     if(e.target instanceof HTMLInputElement && key.startsWith('arrow'))return
     if(key===" "&&e.target instanceof HTMLButtonElement&&e.target.matches(":focus-visible"))return
     if(/^[0-9]$/.test(key))form((Number(key)||10)-1)

@@ -2,11 +2,12 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 import {lettering,particles,supportsName} from './objects'
+import {engraving} from './engraving'
 import {coatings} from './finish'
 import {lighting} from './lighting'
 import {SoftBody,cameraPath,chooseQuality} from './motion'
 import {liquidModels} from './liquids'
-import {palette,loopPose,liquidFor,rocks,type State} from './design'
+import {palette,loopPose,liquidFor,rocks,facingFront,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
 export function studio(canvas:HTMLCanvasElement,s:State){
@@ -32,7 +33,8 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   scene.add(halo,stars)
   const camera=new T.PerspectiveCamera(34,1,.1,100)
   const rig=lighting(), body=new SoftBody()
-  const surfaces=coatings(rig,body)
+  const mark=engraving()
+  const surfaces=coatings(rig,body,mark)
   const liquid=liquidModels(surfaces.standard)
   scene.add(liquid.root)
   let quality=0, tier=1, held=false
@@ -79,7 +81,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   }))
   scene.add(shade)
   let suspended=false,yaw=s.yaw,pitch=s.pitch,zoom=s.zoom,frame=0,previous=0,dirty=true
-  let exporting=false
+  let exporting=false,editingFold=false
   let level=()=>0
   function resize(){
     if(exporting)return
@@ -106,7 +108,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
         if(slowFrames>=24){auto--;slowFrames=0;resize()}
       }
       s.phase+=dt*s.speed
-      if(s.auto && !s.name && !photo && !rocks(s.form))s.yaw+=dt*.23*s.speed
+      if(s.auto && !(editingFold && !s.fold.repeat) && !s.name && !photo && !rocks(s.form) && !facingFront(s))s.yaw+=dt*.23*s.speed
     }else if(!dirty && Math.abs(yaw-s.yaw)+Math.abs(pitch-s.pitch)+Math.abs(zoom-s.zoom)<.0001)return
     if(suspended){
       render(canvas.clientWidth,canvas.clientHeight,false)
@@ -120,11 +122,15 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     zoom+=(s.zoom-zoom)*ease
     render(canvas.clientWidth,canvas.clientHeight,false)
   }
+  function updateEngraving(){
+    mark.update(!photo && !s.name && liquidFor(s.form)?.name==='Fold'?s.fold:undefined,()=>{dirty=true})
+  }
   function render(w:number,h:number,poster:boolean,phase=s.phase,angle=yaw,beat=level(),transparent=false,jitterX=0,jitterY=0){
     if(!w||!h)return
     if(s.name && s.name!==text && supportsName(s.name)) install(lettering(s.name))
     const special=photo || !!(s.name && text===s.name)
     feature.visible=special
+    updateEngraving()
     const look=special?undefined:liquidFor(s.form)
     liquid.root.visible=!!look
     stack.visible=!special && !look
@@ -177,7 +183,10 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     if(jitterX||jitterY)camera.setViewOffset(w,h,jitterX,jitterY,w,h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
-    if(look)u.orb.value=liquid.pose(look,s.form,phase,angle,pitch,pulse,s.auto)
+    if(look){
+      const sway=facingFront(s) && s.auto ? Math.sin(phase)*.16 : 0
+      u.orb.value=liquid.pose(look,s.form,phase,angle+sway,pitch,pulse,s.auto)
+    }
     if(special){
       feature.position.set(0,.1,-10)
       const parallax=photo?s.twist/2400:.35
@@ -220,6 +229,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   }
   draw(performance.now())
   return {
+    editFold(on:boolean){editingFold=on;dirty=true},
     quality(){return {choice:quality,auto}},
     setQuality(next:number){
       if(!next){auto=initial;slowFrames=0}
@@ -246,7 +256,9 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     suspend(value:boolean){suspended=value;dirty=true},
     snapshot(): State { return {...s,yaw,pitch} },
     // Change the drawing buffer only for this frame. Keep the CSS and orbit intact.
-    capture(width?:number,height?:number,transparent=false):Promise<Blob>{
+    async capture(width?:number,height?:number,transparent=false):Promise<Blob>{
+      updateEngraving()
+      await mark.ready()
       const w=canvas.clientWidth,h=canvas.clientHeight
       const original=renderer.getPixelRatio()
       const fixed=!!(width && height)
@@ -266,6 +278,8 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       }
     },
     async progressive(width:number|undefined,height:number|undefined,transparent:boolean,signal:AbortSignal,progress:(n:number)=>void){
+      updateEngraving()
+      await mark.ready()
       const w=width||canvas.width,h=height||canvas.height
       const output=document.createElement('canvas')
       output.width=w;output.height=h
@@ -299,6 +313,8 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       }
     },
     async movie(width:number,height:number,run:(frame:(t:number,volume:number)=>HTMLCanvasElement)=>Promise<Blob>){
+      updateEngraving()
+      await mark.ready()
       const start={...s,yaw}
       exporting=true
       try{
@@ -317,7 +333,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     dispose(){
       cancelAnimationFrame(frame)
       observer.disconnect()
-      rig.dispose();surfaces.depth.dispose();liquid.dispose()
+      mark.dispose();rig.dispose();surfaces.depth.dispose();liquid.dispose()
       stack.dispose();geometry.dispose();material.dispose()
       for(const mesh of [shade,stars,halo]){mesh.geometry.dispose();mesh.material.dispose()}
       feature.geometry.userData.texture?.dispose();feature.geometry.dispose();photoFinish.dispose();renderer.dispose()
