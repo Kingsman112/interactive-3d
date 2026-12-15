@@ -1,0 +1,10 @@
+Forma includes Depth Anything V2 Small, Copyright 2024 Depth Anything V2
+authors, licensed under Apache 2.0 (depth-license.txt).
+https://github.com/DepthAnything/Depth-Anything-V2
+Unmodified quantized ONNX conversion by onnx-community
+https://huggingface.co/onnx-community/depth-anything-v2-small
+Revision 4472b7362082ad9968fee890ca0f1e5aca36b93d, onnx/model_quantized.onnx
+SHA-256 fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d
+
+ONNX Runtime Web 1.22.0 by Microsoft, MIT (onnx-license.txt).
+https://github.com/microsoft/onnxruntime
