@@ -1,14 +1,17 @@
 import './style.css'
 import {icon} from './icons'
-import {studio,forms,defaults,clamp} from './scene'
+import {studio,clamp} from './scene'
+import {forms,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {connectOutput} from './output'
 
 const get=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
 const canvas=get<HTMLCanvasElement>('canvas')
-const state=defaults()
+const state=decode(location.hash) ?? defaults()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-state.playing=!reduced
+if(reduced)state.playing=false
 const loading=get('#loading')
 const dialog=get<HTMLDialogElement>('dialog')
+const sheet=matchMedia("(max-width:650px) and (min-height:521px)")
 const compact=matchMedia('(max-width:960px),(max-height:690px)')
 const settings=get('#settings')
 function panel(open:boolean){
@@ -19,15 +22,22 @@ panel(!compact.matches)
 compact.onchange=()=>panel(!compact.matches)
 get('#collapse').onclick=()=>panel(!!settings.hidden)
 get('#help').onclick=()=>dialog.showModal()
-get('dialog button').onclick=()=>dialog.close()
+document.querySelectorAll('dialog').forEach(modal=>{
+  modal.querySelector('button')!.onclick=()=>modal.close()
+})
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(el=>{
   el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon!))
   if(el.title)el.setAttribute('aria-label',el.title)
 })
-try{start()}catch(e){loading.hidden=false;loading.textContent=String(e)}
+try{start()}catch(e){
+  document.body.classList.add('unavailable')
+  loading.hidden=false
+  loading.textContent=String(e)
+}
 function start(){
   const view=studio(canvas,state)
   loading.hidden=true
+  connectOutput(view,state)
   const events=new AbortController()
   const signal=events.signal
   window.addEventListener('pagehide',e=>{
@@ -40,19 +50,18 @@ function start(){
   },{signal})
   canvas.addEventListener('webglcontextrestored',()=>{loading.hidden=true;view.refresh()},{signal})
   const updates:Array<()=>void>=[]
-  const finishes={Tangerine:'#fa6026',Cobalt:'#426ceb',Sage:'#829d80',Lilac:'#b399de',Graphite:'#494949'}
-  for(const [name,color] of Object.entries(finishes)){
+  finishes.forEach(([name,color,bottom],index)=>{
     const button=document.createElement('button')
     button.title=name
     button.setAttribute('aria-label',name)
-    button.style.setProperty('--paint',color)
-    button.onclick=()=>{state.color=color;sync()}
+    button.style.setProperty('--paint',bottom?'linear-gradient('+color+','+bottom+')':color)
+    button.onclick=()=>{state.finish=index;sync()}
     get('#colors').append(button)
     updates.push(()=>{
-      button.setAttribute('aria-pressed',String(state.color===color))
-      if(state.color===color)get('#finish').textContent=name
+      button.setAttribute('aria-pressed',String(state.finish===index))
+      if(state.finish===index)get('#finish').textContent=name
     })
-  }
+  })
   function slider(key:'layers'|'twist'|'spacing'|'speed',label:string,min:number,max:number,step:number,unit:string){
     const wrap=document.createElement('label')
     wrap.innerHTML='<span class="label">'+label+'<output></output></span><input type="range">'
@@ -69,10 +78,7 @@ function start(){
       wrap.querySelector('output')!.textContent=value
     })
   }
-  slider('layers','Layers',6,60,1,'')
-  slider('twist','Twist',0,540,1,'°')
-  slider('spacing','Spacing',9,24,1,' mm')
-  slider('speed','Speed',.1,3,.1,'×')
+  sliders.forEach(([key,label,min,max,step,unit])=>slider(key,label,min,max,step,unit))
   function sync(){
     updates.forEach(fn=>fn())
     get('h1').textContent=forms[state.form]
@@ -96,8 +102,30 @@ function start(){
   get('#plus').onclick=()=>zoom(state.zoom+10)
   get('#auto').onclick=()=>{state.auto=!state.auto;sync()}
   get('#play').onclick=()=>{state.playing=!state.playing;sync()}
-  get('#reset').onclick=()=>{Object.assign(state,defaults(),{playing:!reduced});view.reset();sync()}
-  get('#export').onclick=view.export
+  function load(next:State){
+    Object.assign(state,next)
+    if(reduced)state.playing=false
+    view.reset()
+    sync()
+    if(compact.matches)panel(false)
+  }
+  function setHash(value:string){
+    history.replaceState(null,'',location.pathname+location.search+value)
+  }
+  get('#reset').onclick=()=>{setHash('');load(defaults())}
+  get('#daily').onclick=()=>{setHash('#daily');load(daily())}
+  get('#shuffle').onclick=()=>{
+    const next=remix()
+    next.playing=state.playing
+    next.auto=state.auto
+    setHash(encode(next))
+    load(next)
+  }
+  get('.gallery-link').onclick=()=>setHash(encode(view.snapshot()))
+  window.addEventListener('hashchange',()=>{
+    document.querySelectorAll('dialog[open]').forEach(el=>(el as HTMLDialogElement).close())
+    load(decode(location.hash) ?? defaults())
+  },{signal})
   get('#full').onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen()
     else if(document.fullscreenEnabled)await document.documentElement.requestFullscreen().catch(focusMode)
@@ -115,7 +143,7 @@ function start(){
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
   canvas.onpointerdown=e=>{
-    if(compact.matches)panel(false)
+    if(compact.matches && !sheet.matches)panel(false)
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,e)
   }
@@ -130,7 +158,7 @@ function start(){
   }
   canvas.onwheel=e=>{e.preventDefault();zoom(state.zoom-Math.sign(e.deltaY)*5)}
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||dialog.open)return
+    if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]"))return
     const key=e.key.toLowerCase()
     if(e.target instanceof HTMLInputElement && key.startsWith('arrow'))return
     if(key===" "&&e.target instanceof HTMLButtonElement&&e.target.matches(":focus-visible"))return
@@ -138,7 +166,7 @@ function start(){
     else if(key==='escape'){document.body.classList.remove('focus');if(compact.matches)panel(false)}
     else if(key.startsWith('arrow'))orbit(key==='arrowleft'?-.12:key==='arrowright'?.12:0,key==='arrowup'?-.12:key==='arrowdown'?.12:0)
     else{
-      const actions:Record<string,string>={' ':'play',r:'reset',f:'full','+':'plus','=':'plus','-':'minus'}
+      const actions:Record<string,string>={' ':'play',r:'reset',s:'shuffle',f:'full','+':'plus','=':'plus','-':'minus'}
       if(!actions[key])return
       get('#'+actions[key]).click()
     }

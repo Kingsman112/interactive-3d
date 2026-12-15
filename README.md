@@ -1,31 +1,54 @@
-# Forma — Kinetic Studio
+# Forma — Interactive 3D wallpaper generator
 
-An interactive WebGL 2 sculpture editor. Drag to orbit, scroll or pinch to zoom, and use the parameter drawer to adjust the finish, layer count, twist, separation and motion. Export PNG saves the canvas without the surrounding controls.
+[![Open Forma, a free kinetic art studio](public/forma.png)](https://kingsman112.github.io/interactive-3d/)
+
+**[Open the studio](https://kingsman112.github.io/interactive-3d/)** · [Try today's remix](https://kingsman112.github.io/interactive-3d/#daily) · [Explore the gallery](https://kingsman112.github.io/interactive-3d/gallery.html) · [Watch the 9-second demo](https://kingsman112.github.io/interactive-3d/forma-demo.mp4)
+
+Make a moving sculpture in your browser. Drag to rotate, change the finish, or press **S** to shuffle. Pause on a frame you like and export it as a phone wallpaper, 4K desktop background or square PNG. No signup or external assets.
+
+## Remix with a friend
+
+Open the [daily design](https://kingsman112.github.io/interactive-3d/#daily) and give yourselves 30 seconds to turn the same sculpture into two different wallpapers. Use **Share** to swap editable links. A new starting point appears each day at midnight UTC.
+
+Or pick a design to edit now.
+
+| [Afterglow](https://kingsman112.github.io/interactive-3d/#afterglow) | [Riptide](https://kingsman112.github.io/interactive-3d/#riptide) | [Parade](https://kingsman112.github.io/interactive-3d/#parade) |
+| --- | --- | --- |
+| [![Solar helix](public/art/afterglow.webp)](https://kingsman112.github.io/interactive-3d/#afterglow) | [![Lagoon ripple](public/art/riptide.webp)](https://kingsman112.github.io/interactive-3d/#riptide) | [![Bloom orbit](public/art/parade.webp)](https://kingsman112.github.io/interactive-3d/#parade) |
+
+## Controls
+
+- Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
+- Keys 1–5 switch forms. Space toggles playback outside focused buttons.
+- R restores defaults. F toggles fullscreen or a distraction-free view.
+- Reduced-motion preferences start the scene paused.
+
+The studio requires WebGL 2. The gallery is static HTML and also works without JavaScript.
 
 ## Run locally
 
-Use Node.js 22.12+ and npm.
+Use Node.js 22.13+ and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-For production, run `npm run build` and then `npm run preview`. The build type-checks TypeScript and outputs a self-contained static site with relative paths in `docs/`. For GitHub Pages select **Deploy from a branch → main → /docs**. Commit the regenerated directory when changing the source.
+Run `npm test` for preset and shared-link tests. `npm run build` type-checks the app and writes a static site to `docs/`. Run `npm run preview` to inspect the build.
 
-## Controls
+## How it works
 
-- 1–5 selects a form. Arrow keys orbit when a slider is not focused.
-- + and − zoom. Space toggles playback outside focused buttons.
-- R restores defaults. F toggles fullscreen or a distraction-free view on browsers without fullscreen support.
-- Reduced-motion preferences start the scene paused.
+- `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
+- `src/design.ts` holds the presets, daily seed generator and validation for editable links. The URL fragment stores the settings and starting pose locally. A shared snapshot stays the same on future dates.
+- `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
+- `gallery.html` links directly to six designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
 
-## Implementation
+## Publishing
 
-- src/scene.ts uses a shared rounded box mesh, instance transforms and a custom lighting shader. The shadow is an analytical gradient. Animation uses clamped elapsed time and a damped camera. Paused scenes skip unchanged draws.
-- src/main.ts connects the typed model to native controls, pointer gestures, keyboard input, PNG capture and lifecycle events.
-- src/icons.ts and public/mark.svg contain the vector artwork. Manrope and Three.js ship locally with their licenses.
+GitHub Pages serves the root of `gh-pages`. After building and committing on `main`, publish the contents of the committed `docs` tree from a clean checkout with the following commands. The push is a fast-forward from the last release.
 
-## QA
-
-Tested production files in Chromium using software WebGL at 1440×900, 390×844, 1024×1200 and 740×375. Checked form cycling and shortcuts, swatches, slider endpoints, rotation, pause, reset, drag, wheel, zoom buttons, fullscreen shortcut, help dialog and a decodable PNG export. The compact layout collapses the controls and reserves vertical room for navigation. Software rendering reported GPU readback performance warnings during capture. Device-specific frame rates and physical multitouch remain unverified.
+```sh
+git fetch origin gh-pages
+release=$(git commit-tree HEAD:docs -p origin/gh-pages -m "Publish Forma $(git rev-parse --short HEAD)")
+git push origin "$release:refs/heads/gh-pages"
+```

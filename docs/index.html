@@ -1,32 +1,62 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forma — Kinetic Studio</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forma — Free 3D Wallpaper Generator &amp; Kinetic Art Studio</title>
+<meta name="description" content="Create moving 3D sculptures in your browser. Remix a daily design, share an interactive link, or download a phone or 4K desktop wallpaper. Free, no signup.">
+<link rel="canonical" href="https://kingsman112.github.io/interactive-3d/">
+<meta name="theme-color" content="#f4f3ef">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forma">
+<meta property="og:title" content="Forma — Free 3D Wallpaper Generator &amp; Kinetic Art Studio">
+<meta property="og:description" content="Create moving 3D sculptures in your browser. Remix a daily design, share an interactive link, or download a phone or 4K desktop wallpaper. Free, no signup.">
+<meta property="og:url" content="https://kingsman112.github.io/interactive-3d/">
+<meta property="og:image" content="https://kingsman112.github.io/interactive-3d/forma.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Forma kinetic art studio with a twisting sunset sculpture">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./mark.svg">
-  <script type="module" crossorigin src="./assets/index-DvNEDp6U.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org", "@type": "WebApplication",
+  "name": "Forma", "url": "https://kingsman112.github.io/interactive-3d/",
+  "image": "https://kingsman112.github.io/interactive-3d/forma.png",
+  "applicationCategory": "DesignApplication", "operatingSystem": "Any",
+  "browserRequirements": "JavaScript and WebGL 2",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "description": "Make kinetic 3D sculptures, share editable designs and export high-resolution abstract wallpapers."
+}
+</script>
+  <script type="module" crossorigin src="./assets/studio-BLHznS5J.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/webgl-BudV_7OO.js">
   <link rel="modulepreload" crossorigin href="./assets/renderer-6p7hXs9d.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BXwNFsh4.css">
+  <link rel="stylesheet" crossorigin href="./assets/style-BFPdQr3h.css">
 </head>
 <body>
 <header>
 <img src="./mark.svg" width="36" alt=""><strong>Forma</strong><span>Kinetic Studio</span>
+<a class="gallery-link" href="./gallery.html" title="Explore gallery" data-icon="grid">Gallery</a>
 <button id="help" title="Help and keyboard shortcuts" data-icon="help"></button>
 <button id="reset" title="Restore defaults (R)" data-icon="reset">Reset</button>
-<button id="export" data-icon="download">Export PNG</button>
+<button id="share" data-icon="share" title="Share design">Share</button>
+<button id="export" data-icon="download" title="Export PNG">Export</button>
 </header>
 <main>
 <div id="stage"><canvas tabindex="0" aria-label="3D sculpture. Drag to orbit or use arrow keys."></canvas>
-<div id="loading">Initializing studio…</div></div>
-<section>
+<div id="loading">Opening the 3D wallpaper studio…</div></div>
+<section aria-label="Choose a sculpture">
 <small><i></i>FORM <span id="counter">01 / 05</span></small>
 <h1 aria-live="polite">Helix</h1>
 <button id="prev" title="Previous form" data-icon="left"></button>
 <button id="next" title="Next form" data-icon="right"></button>
+<button id="shuffle" title="Shuffle design (S)" data-icon="shuffle"></button>
+<button id="daily" title="Try the daily remix" data-icon="sun">Daily remix</button>
 </section>
 <aside>
-<h2>Parameters<button id="collapse" title="Toggle parameters" aria-expanded="true" data-icon="adjust"></button></h2>
+<h2>Parameters<button id="collapse" aria-controls="settings" title="Toggle parameters" aria-expanded="true" data-icon="adjust"></button></h2>
 <div id="settings">
 <div class="label">Finish <output id="finish"></output></div>
 <div id="colors"></div>
@@ -44,9 +74,37 @@
 </nav>
 <footer data-icon="mouse">Drag to orbit <em>·</em> Scroll to zoom</footer>
 </main>
-<dialog><button title="Close" data-icon="close"></button><h2>Studio guide</h2>
+<noscript><style>main,header button{display:none}noscript p{padding:24px}</style><p>This free 3D wallpaper generator needs JavaScript and WebGL 2. <a href="./gallery.html">Browse the art gallery</a>.</p></noscript>
+<dialog id="help-dialog" aria-labelledby="guide"><button title="Close" data-icon="close"></button><h2 id="guide">Studio guide</h2>
+<p>Make a 3D wallpaper in Forma. Pick a sculpture from the <a href="./gallery.html">gallery</a> or try the daily remix. Everyone starts with the same design each day at midnight UTC.</p>
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
-<p>Choose a form with the arrows beside its name or use keys 1–5. Adjust its layers and finish, then export the current view as a PNG.</p>
+<p>Choose a form with the arrows beside its name or use keys 1–5. Press S to shuffle. Adjust the layers and finish, then export a PNG for your phone or desktop.</p>
+<p>Share puts your settings into a link that anyone can open and edit. Your design stays in your browser until you send the link.</p>
 <p>Space pauses all motion. Auto-rotate controls the camera spin independently of the sculpture’s movement.</p>
 <p>F &nbsp; Fullscreen &nbsp; · &nbsp; R &nbsp; Reset &nbsp; · &nbsp; Esc &nbsp; Close</p></dialog>
+<dialog id="sharing" aria-labelledby="share-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="share-title">Share your design</h2>
+  <p>Anyone with the link can open this sculpture in Forma and make their own version.</p>
+  <input id="url" type="text" readonly aria-label="Design link">
+  <div class="actions">
+    <button id="native" data-icon="share" hidden>Share…</button>
+    <button class="primary" id="copy" data-icon="copy">Copy link</button>
+  </div>
+  <output id="feedback" role="status"></output>
+</dialog>
+<dialog id="exporting" aria-labelledby="export-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="export-title">Export PNG</h2>
+  <div class="preview"><img id="print" alt="Export preview"></div>
+  <label for="format">Image size</label>
+  <select id="format">
+    <option value="view">Current view</option>
+    <option value="phone">Phone wallpaper · 1440 × 3200</option>
+    <option value="desktop">4K desktop · 3840 × 2160</option>
+    <option value="square">Square post · 2048 × 2048</option>
+  </select>
+  <div class="actions"><a class="primary" id="save" data-icon="download" download>Download PNG</a></div>
+  <output id="progress" role="status"></output>
+</dialog>
 </body></html>
