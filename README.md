@@ -14,6 +14,18 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
 - Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
 
+### Liquid chrome collection
+
+Open the [gallery](https://kingsman112.github.io/interactive-3d/gallery.html) or use the arrows beside Mercury to try the next five forms. They share the studio’s material, sound, motion and export controls.
+
+| Form | Motion |
+| --- | --- |
+| [Halo](https://kingsman112.github.io/interactive-3d/#halo) | Waves travel around a floating ring. |
+| [Lotus](https://kingsman112.github.io/interactive-3d/#lotus) | Six petals open and fold in a warm studio light. |
+| [Drift](https://kingsman112.github.io/interactive-3d/#drift) | Nine beads orbit a larger liquid core. |
+| [Knot](https://kingsman112.github.io/interactive-3d/#knot) | One continuous strand flexes through three loops. |
+| [Ferro](https://kingsman112.github.io/interactive-3d/#ferro) | Peaks rise in waves and pull toward your pointer. |
+
 ### Rendering quality
 
 **Auto** starts from device capabilities and reduces the workload after sustained slow frames. Choose a fixed mode in **Effects**. Quality is a per-browser preference, excluded from share links. **Reset** restores Auto and keeps your personal library.
@@ -56,7 +68,7 @@ Or pick a design to edit now.
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Keys 1–6 switch forms. Space toggles playback outside focused buttons.
+- Press **[** or **]** to switch between all eleven forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -81,6 +93,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
 - `src/lighting.ts` and `src/finish.ts` implement GGX lighting, Fresnel, procedural softbox reflections, shadow mapping and simulated crystal facets. Photo mode combines jittered light and camera samples. These are real-time shading approximations.
+- `src/liquids.ts` builds the ring and trefoil on first use, draws the droplets with instancing and defines the periodic surface displacements for all six chrome forms.
 - `src/motion.ts` advances a coupled spring chain in fixed 1/120 second steps and provides periodic camera paths for previews and exports.
 - `src/photo.ts` and `src/depth.worker.ts` run Depth Anything V2 Small locally via ONNX Runtime Web. The first AI-assisted photo requests about 38 MB from this site. The worker terminates after inference or cancellation. An edge-aware filter and a perspective-corrected textured mesh preserve the source framing. Brightness relief remains an option for browsers without WebAssembly SIMD.
 - `src/library.ts` saves validated, versioned design settings in local storage. Photos and audio are excluded.
@@ -88,7 +101,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 - `src/objects.ts` constructs lettering from local Manrope outlines, and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
 - `src/encode.ts` samples a complete cycle at fixed timestamps, encodes locally with WebCodecs or gifenc and packages video via mp4-muxer or webm-muxer.
 - `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
-- `gallery.html` links directly to twelve designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+- `gallery.html` links directly to seventeen designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
 
 ## Bundled depth assets
 

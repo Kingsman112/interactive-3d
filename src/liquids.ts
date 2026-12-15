@@ -1,0 +1,133 @@
+import * as T from 'three'
+import {liquids,rocks,type Liquid} from './design'
+
+type Name = Liquid['name']
+
+// The same shape codes select the deformation for the color and shadow passes.
+const code=(name:Name)=>liquids.findIndex(l=>l.name===name)+1
+
+class Trefoil extends T.Curve<T.Vector3>{
+  constructor(){super()}
+  getPoint(t:number,out=new T.Vector3()){
+    const a=t*2*Math.PI
+    return out.set(Math.sin(a)+2*Math.sin(2*a),Math.cos(a)-2*Math.cos(2*a),
+      -1.04*Math.sin(3*a)).multiplyScalar(.55)
+  }
+}
+
+// One large bead and a tilted orbit of smaller satellites. Their angular
+// order stays fixed, so even the largest adjacent beads clear one another.
+const radii=[.39,.14,.24,.46,.18,.31,.12,.42,.2]
+const place=new T.Matrix4()
+function orbitDrops(mesh:T.InstancedMesh,phase:number){
+  mesh.setMatrixAt(0,place.makeScale(1.08,1.08,1.08))
+  radii.forEach((r,i)=>{
+    const a=2*Math.PI*i/radii.length+phase
+    const distance=1.72+.055*Math.sin(phase*2+i*3)
+    const z=.4*Math.sin(a*2+phase)+.12*Math.sin(i+phase)
+    const size=r*(1+.06*Math.cos(phase*2+i))
+    mesh.setMatrixAt(i+1,place.makeScale(size,size,size)
+      .setPosition(distance*Math.cos(a),distance*Math.sin(a),z))
+  })
+  mesh.instanceMatrix.needsUpdate=true
+}
+
+export function liquidModels(material:T.ShaderMaterial){
+  const root=new T.Group()
+  root.position.set(0,.13,-10)
+  const sphere=new T.SphereGeometry(1.74,144,96)
+  let ring:T.TorusGeometry|undefined,knot:T.TubeGeometry|undefined,drops:T.InstancedMesh|undefined
+  const solid=new T.Mesh<T.BufferGeometry>(sphere,material)
+  solid.layers.enable(1)
+  root.add(solid)
+  return {
+    root,
+    pose(look:Liquid,form:number,phase:number,yaw:number,pitch:number,scale:number,auto:boolean){
+      const name=look.name
+      solid.visible=name!=='Drift'
+      if(name==='Drift'){
+        if(!drops){
+          drops=new T.InstancedMesh(new T.SphereGeometry(1,56,36),material,radii.length+1)
+          drops.instanceMatrix.setUsage(T.DynamicDrawUsage)
+          drops.layers.enable(1)
+          drops.frustumCulled=false
+          root.add(drops)
+        }
+        orbitDrops(drops,phase)
+      }else if(name==='Halo'){
+        solid.geometry=ring??=new T.TorusGeometry(1.34,.53,72,208)
+      }else if(name==='Knot'){
+        solid.geometry=knot??=new T.TubeGeometry(new Trefoil(),336,.355,48,true)
+      }else solid.geometry=sphere
+      if(drops)drops.visible=!solid.visible
+      const rock=auto && rocks(form)
+      root.rotation.set(pitch+(rock?.14*Math.sin(phase):0),yaw+(rock?.31*Math.sin(phase):0),
+        rock?.27*Math.cos(phase):0)
+      root.scale.setScalar(scale)
+      return code(name)
+    },
+    dispose(){
+      sphere.dispose();ring?.dispose();knot?.dispose()
+      drops?.geometry.dispose();drops?.dispose()
+    }
+  }
+}
+
+// Keep the deformation periodic. Local tangent sampling in finish.ts then
+// follows both the moving silhouette and the pressure from the pointer.
+export const liquidShader=`
+const float MERCURY=${code('Mercury')}.;
+const float HALO=${code('Halo')}.;
+const float LOTUS=${code('Lotus')}.;
+const float DRIFT=${code('Drift')}.;
+const float KNOT=${code('Knot')}.;
+const float FERRO=${code('Ferro')}.;
+vec3 sculpt(vec3 p){
+  if(orb==MERCURY){
+    vec3 d=normalize(p);
+    float waves=sin(d.x*3.8+phase)*cos(d.y*4.1-phase)*cos(d.z*3.+phase);
+    return d*(1.74+.27*waves+.12*sin(d.z*5.+phase*2.)+.08*cos(d.x*4.+phase));
+  }
+  if(orb==HALO){
+    float a=atan(p.y,p.x);
+    vec2 spoke=normalize(p.xy);
+    vec3 tube=p-vec3(1.34*spoke,0.);
+    float swell=.19*sin(3.*a-phase)+.11*cos(5.*a+phase*2.);
+    float radius=1.34+.09*cos(3.*a-phase);
+    return vec3(radius*spoke,.31*sin(2.*a+phase))+(1.+swell)*tube;
+  }
+  if(orb==LOTUS){
+    vec3 d=normalize(p);
+    float r=length(d.xy);
+    float a=atan(d.y,d.x+.00001);
+    float open=.5+.5*sin(phase);
+    float petals=cos(6.*a+1.25*d.z+.45*cos(phase));
+    float lobe=r*r*petals;
+    float radius=1.45+.12*open+(.35+.18*open)*lobe;
+    float fold=.18*lobe+.37*r*r*(1.-open);
+    return vec3(d.xy*radius,d.z*(1.01+.28*lobe-.35*exp(-7.*r*r))+fold);
+  }
+  if(orb==DRIFT){
+    float wave=sin(3.1*p.x+phase)*cos(2.8*p.y-phase)*cos(2.2*p.z+phase);
+    return p*(1.+.125*wave*exp(-.55*dot(p,p)))+vec3(0.,.07*cos(phase+p.x*3.),0.);
+  }
+  if(orb==KNOT){
+    float a=atan(p.y,p.x);
+    float twist=.21*p.z+.15*sin(a*3.+phase);
+    float c=cos(twist),s=sin(twist);
+    p.xy=mat2(c,s,-s,c)*p.xy*(1.+.07*sin(4.*a+phase));
+    p.z+=.13*cos(a*2.-phase);
+    return p;
+  }
+  // Ferrofluid peaks follow the 12 icosahedral and 20 dodecahedral axes.
+  // Folding into the first octant avoids a long loop over the vertices.
+  vec3 d=normalize(p),v=abs(d);
+  vec3 ico=vec3(0.,.525731,.850651);
+  vec3 dod=vec3(0.,.934172,.356822);
+  vec3 spike=pow(vec3(dot(v,ico),dot(v,ico.yzx),dot(v,ico.zxy)),vec3(42.));
+  vec3 bud=pow(vec3(dot(v,dod),dot(v,dod.yzx),dot(v,dod.zxy)),vec3(42.));
+  float a=dot(spike,vec3(1.)),b=dot(bud,vec3(1.))+pow(dot(v,vec3(.577350)),42.);
+  float tide=sin(phase*2.+3.*d.y+1.6*d.x);
+  return d*(1.24+(.62+.23*tide)*a+(.53-.19*tide)*b);
+}
+`

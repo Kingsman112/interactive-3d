@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {liquidShader} from './liquids'
 import { studioLighting, type lighting } from './lighting'
 import type {SoftBody} from './motion'
 
@@ -14,18 +15,29 @@ float pressure(vec3 q){
   int i=int(band);
   return mix(springs[i],springs[i+1],fract(band))*elastic;
 }
+${liquidShader}
 vec3 surface(vec3 p){
-  if(orb>.5){
-    vec3 d=normalize(p);
-    float waves=sin(d.x*3.8+phase)*cos(d.y*4.1-phase)*cos(d.z*3.+phase);
-    p=d*(1.74+.27*waves+.12*sin(d.z*5.+phase*2.)+.08*cos(d.x*4.+phase));
-  }
+  if(orb>.5)p=sculpt(p);
   vec3 q=(modelMatrix*vec4(p,1.)).xyz;
   vec2 delta=q.xy-cursor;
   float force=pressure(q);
   float radial=exp(-2.*delta.x*delta.x);
-  q.xy+=force*(.06*cursor+.19*delta*radial);
-  q.z-=force*.52*radial;
+  #ifdef USE_INSTANCING
+    // Let satellite beads move as a whole in addition to their local dent.
+    if(orb==DRIFT && gl_InstanceID>0){
+      vec3 center=(modelMatrix*instanceMatrix[3]).xyz;
+      vec2 offset=center.xy-cursor;
+      q.xy+=.55*offset*pressure(center)*exp(-dot(offset,offset)*1.25);
+    }
+  #endif
+  if(orb==FERRO){
+    q.xy-=force*.3*delta*radial;
+    q.z+=force*.56*radial;
+  }else{
+    float spread=orb==DRIFT?.43:.19;
+    q.xy+=force*(.06*cursor+spread*delta*radial);
+    q.z-=force*.52*radial;
+  }
   if(style==6.)q.z+=.11*sin(q.x*2.1+q.y*1.5+phase)*cos(q.y*3.-phase);
   return q;
 }
@@ -36,8 +48,8 @@ void main(){
   #ifdef USE_INSTANCING
     mat3 m=mat3(instanceMatrix);
     n=mat3(modelMatrix)*m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
-    layer=float(gl_InstanceID)/last;
-    cap=float(float(gl_InstanceID)==last);
+    layer=float(gl_InstanceID)/max(last,1.);
+    cap=orb>.5?1.:float(float(gl_InstanceID)==last);
     p=(instanceMatrix*vec4(p,1.)).xyz;
   #else
     n=mat3(modelMatrix)*normal;
@@ -55,10 +67,11 @@ void main(){
   #else
   point=surface(p);
   if(orb>.5){
-    vec3 d=normalize(position);
+    vec3 d=normalize(normal);
     vec3 u=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));
     vec3 v=cross(d,u);
-    // Differentiate the deformed sphere along its two tangents, including touch.
+    if(orb!=MERCURY)layer=clamp(.5+p.y/4.,0.,1.);
+    // Differentiate the deformed surface along its two tangents, including touch.
     n=normalize(cross(surface(p+u*.003)-point,surface(p+v*.003)-point));
   }else{
     vec2 delta=point.xy-cursor;

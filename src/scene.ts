@@ -5,7 +5,8 @@ import {lettering,particles,supportsName} from './objects'
 import {coatings} from './finish'
 import {lighting} from './lighting'
 import {SoftBody,cameraPath,chooseQuality} from './motion'
-import {palette,loopPose,type State} from './design'
+import {liquidModels} from './liquids'
+import {palette,loopPose,liquidFor,rocks,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
 export function studio(canvas:HTMLCanvasElement,s:State){
@@ -32,9 +33,8 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   const camera=new T.PerspectiveCamera(34,1,.1,100)
   const rig=lighting(), body=new SoftBody()
   const surfaces=coatings(rig,body)
-  const orb=new T.Mesh(new T.SphereGeometry(1.74,144,96),surfaces.standard)
-  orb.layers.enable(1)
-  scene.add(orb)
+  const liquid=liquidModels(surfaces.standard)
+  scene.add(liquid.root)
   let quality=0, tier=1, held=false
   const initial=chooseQuality(0,matchMedia('(pointer:coarse)').matches,navigator.hardwareConcurrency||4,
     (navigator as Navigator & {deviceMemory?:number}).deviceMemory??6)
@@ -106,7 +106,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
         if(slowFrames>=24){auto--;slowFrames=0;resize()}
       }
       s.phase+=dt*s.speed
-      if(s.auto && !s.name && !photo)s.yaw+=dt*.23*s.speed
+      if(s.auto && !s.name && !photo && !rocks(s.form))s.yaw+=dt*.23*s.speed
     }else if(!dirty && Math.abs(yaw-s.yaw)+Math.abs(pitch-s.pitch)+Math.abs(zoom-s.zoom)<.0001)return
     if(suspended){
       render(canvas.clientWidth,canvas.clientHeight,false)
@@ -125,15 +125,16 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     if(s.name && s.name!==text && supportsName(s.name)) install(lettering(s.name))
     const special=photo || !!(s.name && text===s.name)
     feature.visible=special
-    orb.visible=!special && s.form===5
-    stack.visible=!special && !orb.visible
+    const look=special?undefined:liquidFor(s.form)
+    liquid.root.visible=!!look
+    stack.visible=!special && !look
     const [top,bottom]=palette(s)
     const surface=photo ? photoFinish : material
     const u=surface.uniforms
     u.paint.value.set(top)
     u.base.value.set(bottom)
     u.style.value=s.material
-    u.orb.value=Number(orb.visible)
+    u.orb.value=0
     u.gloss.value=s.gloss/100
     u.elastic.value=s.elastic/100
     u.cursor.value.set(body.x,body.y)
@@ -162,13 +163,13 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       stars.rotation.set(s.sky===2?1.06:.1,.15,phase)
     }
     const pulse=1+beat*.14
-    const height=orb.visible?3.75:(s.layers-1)*s.spacing/100
+    const height=look?3.75:(s.layers-1)*s.spacing/100
     const size=special?5.9:Math.max(5.8,height+2.25)
     const aspect=w/h
     const [truck,boom,dolly]=cameraPath(s.camera,phase,s.travel)
     span=Math.max(size/.9,(special?(poster?5.25:6):!poster && w>780?5.8:4.5)/aspect)*100/zoom
     camera.aspect=aspect
-    if(orb.visible && aspect<.91 && s.camera)span*=1.09
+    if(look && aspect<.91 && s.camera)span*=1.09
     camera.fov=2*Math.atan(span/26)*180/Math.PI
     const path=photo?.19:1
     camera.position.set(truck*path,boom*path,1).normalize().multiplyScalar(13/dolly).add(center)
@@ -176,18 +177,14 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     if(jitterX||jitterY)camera.setViewOffset(w,h,jitterX,jitterY,w,h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
-    if(orb.visible){
-      orb.position.set(0,.13,-10)
-      orb.rotation.set(pitch,angle,0)
-      orb.scale.setScalar(pulse)
-    }
+    if(look)u.orb.value=liquid.pose(look,s.form,phase,angle,pitch,pulse,s.auto)
     if(special){
       feature.position.set(0,.1,-10)
       const parallax=photo?s.twist/2400:.35
       const tilt=photo?(s.auto?parallax*.1:0):.045
       feature.rotation.set(pitch+tilt*Math.cos(phase),angle+(s.auto?parallax*Math.sin(phase):0),0)
       feature.scale.set(pulse,pulse,photo?s.layers/32:s.spacing/12*(.5+s.layers/64))
-    }else if(!orb.visible){
+    }else if(!look){
       stack.scale.setScalar(pulse)
       stack.rotation.x=pitch
       stack.position.set(0,.12,-10)
@@ -211,7 +208,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       }
       stack.instanceMatrix.needsUpdate=true
     }
-    const foot=special?-featureHeight/2-.46:orb.visible?-2.04:-height/2*Math.cos(pitch)-1.45*Math.abs(Math.sin(pitch))-.22
+    const foot=special?-featureHeight/2-.46:look?-2.04:-height/2*Math.cos(pitch)-1.45*Math.abs(Math.sin(pitch))-.22
     shade.scale.set(s.name?7:5,.83,1)
     shade.position.set(-.16*rig.uniforms.light.value.x,foot,-10.25)
     // Quality changes the light pass, spatial sampling, reflection detail and pixel budget.
@@ -320,7 +317,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     dispose(){
       cancelAnimationFrame(frame)
       observer.disconnect()
-      rig.dispose();surfaces.depth.dispose();orb.geometry.dispose()
+      rig.dispose();surfaces.depth.dispose();liquid.dispose()
       stack.dispose();geometry.dispose();material.dispose()
       for(const mesh of [shade,stars,halo]){mesh.geometry.dispose();mesh.material.dispose()}
       feature.geometry.userData.texture?.dispose();feature.geometry.dispose();photoFinish.dispose();renderer.dispose()

@@ -117,3 +117,42 @@ test('Quality starts conservatively on mobile and honors explicit device choices
   assert.equal(chooseQuality(0,false,16,8),3)
   for(let i=1;i<=4;i++)assert.equal(chooseQuality(i,true,2,2),i)
 })
+
+import {forms,liquidFor,rocks,remix} from '../src/design.ts'
+
+test('The liquid collection preserves Mercury and all six designs round-trip with user edits',()=>{
+  const collection=['Mercury','Halo','Lotus','Drift','Knot','Ferro']
+  assert.deepEqual(forms.slice(5),collection)
+  assert.equal(liquidFor(4),undefined)
+  assert.equal(liquidFor(11),undefined)
+  const gallery=readFileSync('gallery.html','utf8')
+  for(const [i,name] of collection.entries()){
+    const slug=name.toLowerCase()
+    const s=decode('#'+slug)
+    assert.equal(s.form,i+5)
+    assert.equal(liquidFor(s.form).name,name)
+    assert.equal(s.material,6)
+    assert.ok(gallery.includes('href="./#'+slug+'"'))
+    assert.equal(readFileSync('public/art/'+slug+'.webp').toString('ascii',8,12),'WEBP')
+    for(const material of [0,4,6,10]){
+      const custom={...s,material,colors:'aabbcc778899',speed:1.2,elastic:89}
+      assert.deepEqual(decode(encode(custom)),custom)
+    }
+    const shuffled=remix(()=>(s.form+.5)/forms.length)
+    assert.equal(shuffled.form,s.form)
+    assert.equal(shuffled.material,6)
+  }
+  assert.equal(decode('#v3/11/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
+})
+
+test('Liquid loops have periodic motion and preserve front-facing subjects',()=>{
+  for(let form=5;form<forms.length;form++){
+    const s={...defaults(),form,speed:2.3}
+    const end=loopPose(s,1)
+    assert.equal(end.phase-s.phase,4*Math.PI)
+    const front=['Halo','Lotus','Drift','Knot'].includes(forms[form])
+    assert.equal(rocks(form),front)
+    assert.equal(end.yaw,front?s.yaw:s.yaw+2*Math.PI)
+    assert.equal(loopPose({...s,auto:false},1).yaw,s.yaw)
+  }
+})

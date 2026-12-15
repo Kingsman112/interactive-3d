@@ -1,5 +1,21 @@
 // The order of these tables is part of the v1 link format. Append new entries.
-export const forms = ['Helix', 'Ripple', 'Orbit', 'Spindle', 'Wave', 'Mercury']
+const stacks = ['Helix', 'Ripple', 'Orbit', 'Spindle', 'Wave']
+export const liquids = [
+  {name:'Mercury', finish:6, rig:0, camera:1, yaw:-.52, pitch:.32, phase:.82},
+  {name:'Halo',    finish:6, rig:2, camera:3, yaw:-.26, pitch:.42, phase:.42},
+  {name:'Lotus',   finish:7, rig:1, camera:2, yaw:-.12, pitch:.18, phase:1.1},
+  {name:'Drift',   finish:8, rig:0, camera:1, yaw:.03, pitch:.06, phase:.54},
+  {name:'Knot',    finish:5, rig:0, camera:3, yaw:.16, pitch:.12, phase:.93},
+  {name:'Ferro',   finish:8, rig:2, camera:1, yaw:-.28, pitch:.22, phase:1.75}
+] as const
+export const forms = [...stacks,...liquids.map(l=>l.name)]
+export type Liquid = typeof liquids[number]
+export const liquidFor=(form:number):Liquid|undefined=>liquids[form-stacks.length]
+// Broad, front-facing forms rock through a smaller arc so their openings stay visible.
+export function rocks(form:number){
+  const name=liquidFor(form)?.name
+  return name==='Halo'||name==='Lotus'||name==='Drift'||name==='Knot'
+}
 export const finishes = [
   ['Tangerine', '#fa6026'], ['Cobalt', '#426ceb'], ['Sage', '#829d80'],
   ['Lilac', '#b399de'], ['Graphite', '#494949'],
@@ -27,7 +43,9 @@ export const sliders = [
 ] as const
 
 const presets = new Map<string, Partial<State>>([
-  ['mercury', {form:5,material:6,sky:0,dark:true,finish:6,phase:.82,elastic:100,camera:1}],
+  ...liquids.map(({name,...look},i):[string,Partial<State>]=>[
+    name.toLowerCase(),{...look,form:stacks.length+i,material:6,dark:true,elastic:100}
+  ]),
   ['gold', {name:'Aurum',material:4,dark:true,finish:5,rig:0,camera:1,pitch:.1,yaw:-.17,phase:.22}],
   ['diamond', {name:'ICE',material:5,dark:true,finish:8,sky:1,rig:2,camera:2,pitch:.13,yaw:-.18}],
   ['nova', {name:'NOVA', finish:6, material:3, sky:2, dark:true, yaw:-.22, pitch:.12, phase:.76}],
@@ -45,9 +63,9 @@ export function remix(random = Math.random): State {
   const pick = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))
   const layers = pick(17, 48)
   const form=pick(0, forms.length - 1)
-  return {...defaults(), form, material:form===5?6:0, finish: pick(0, finishes.length - 1),
+  return {...defaults(), form, material:liquidFor(form)?6:0, finish: pick(0, finishes.length - 1),
     layers, twist: pick(12, 97) * 5, spacing: Math.max(9, Math.min(23, Math.round(pick(335, 525) / layers))),
-    yaw: random() * Math.PI, pitch: pick(12, 60) / 100, phase: random() * Math.PI * 2}
+    yaw: random() * (rocks(form)?.5:Math.PI), pitch: pick(12, 60) / 100, phase: random() * Math.PI * 2}
 }
 
 // All visitors get the same starting point for a UTC day.
@@ -66,7 +84,7 @@ export function encode(s: State) {
   const base = '#v1/' + [s.form, s.finish, s.layers, s.twist, s.spacing, Math.round(s.speed * 10),
     Number(s.auto), Number(s.playing), s.zoom, angle(s.yaw), angle(s.pitch), angle(s.phase)].join('/')
   const extra=[s.rig,s.camera,s.travel,s.elastic,s.gloss,s.exposure]
-  if(s.form===5 || s.material>3 || extra.join()!=='0,0,65,75,100,100'){
+  if(liquidFor(s.form) || s.material>3 || extra.join()!=='0,0,65,75,100,100'){
     return base.replace('#v1/','#v3/')+'/'+[Number(s.dark),s.material,s.sky,s.colors,encodeURIComponent(s.name),...extra].join('/')
   }
   if(!s.name && !s.dark && !s.material && !s.sky && !s.colors) return base
@@ -103,7 +121,7 @@ export const today = () => challenges[Math.floor(Date.now()/86400000)%challenges
 export function loopPose(s: State, fraction: number, relief=false) {
   const cycle = Math.PI * 2 * fraction
   const turns = Math.max(1, Math.round(s.speed))
-  return {phase:s.phase + cycle*turns, yaw:s.yaw + (s.auto && !s.name && !relief ? cycle : 0)}
+  return {phase:s.phase + cycle*turns, yaw:s.yaw + (s.auto && !s.name && !relief && !rocks(s.form) ? cycle : 0)}
 
 }
 

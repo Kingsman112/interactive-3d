@@ -2,7 +2,7 @@ import {count} from "./activity"
 import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
-import {today,forms,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {today,forms,liquidFor,defaults,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {creative} from './creative'
 import {connectSound} from './sound'
@@ -104,7 +104,7 @@ function start(){
     if(state.colors)get('#finish').textContent='Custom'
     const special=!!state.name || view.hasPhoto()
     const sliderLabels=document.querySelectorAll<HTMLElement>('#geometry .label')
-    const photo=view.hasPhoto(),orb=!special && state.form===5
+    const photo=view.hasPhoto(),orb=!special && !!liquidFor(state.form)
     get('#geometry').hidden=orb
     get('#geometry + hr').hidden=orb
     const natural=photo && !state.material
@@ -123,7 +123,7 @@ function start(){
     get('#category').textContent=special?'CREATE':'FORM'
     get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Photo':forms[state.form]
     get('#hint').textContent=photo?'Drag to tilt':orb?'Touch or hover to sculpt':'Drag to orbit'
-    get('#counter').textContent=special?'':'0'+(state.form+1)+' / 06'
+    get('#counter').textContent=special?'':String(state.form+1).padStart(2,'0')+' / '+forms.length
     get('#auto').setAttribute('aria-checked',String(state.auto))
     const play=get('#play')
     play.innerHTML=icon(state.playing?'pause':'play')
@@ -137,11 +137,23 @@ function start(){
   sync()
   function zoom(value:number){state.zoom=clamp(Math.round(value),50,200);sync()}
   function form(index:number){
-    if(state.name || view.hasPhoto()){view.clearPhoto();state.name='';setHash('')}
-    if(state.form===5 && state.material===6)state.material=0
+    const previous=state.name || view.hasPhoto()?undefined:liquidFor(state.form)
+    if(state.name || view.hasPhoto()){view.clearPhoto();state.name=''}
     state.form=(index+forms.length)%forms.length
-    if(state.form===5)state.material=6
+    const liquid=liquidFor(state.form)
+    if(liquid){
+      if(!previous)state.material=6
+      // Preserve visitor edits while following the collection's default looks.
+      for(const key of ['finish','rig','camera'] as const){
+        if(previous && state[key]===previous[key])state[key]=liquid[key]
+      }
+      state.yaw=liquid.yaw
+      state.pitch=liquid.pitch
+      state.phase=liquid.phase
+    }else if(previous && state.material===6)state.material=0
+    if(liquid || previous)view.reset()
     view.release()
+    setHash(encode(state))
     sync()
   }
   get('#prev').onclick=()=>form(state.form-1)
@@ -228,11 +240,11 @@ function start(){
     const key=e.key.toLowerCase()
     if(e.target instanceof HTMLInputElement && key.startsWith('arrow'))return
     if(key===" "&&e.target instanceof HTMLButtonElement&&e.target.matches(":focus-visible"))return
-    if(/^[1-6]$/.test(key))form(Number(key)-1)
+    if(/^[0-9]$/.test(key))form((Number(key)||10)-1)
     else if(key==='escape'){document.body.classList.remove('focus');if(compact.matches)panel(false)}
     else if(key.startsWith('arrow'))orbit(key==='arrowleft'?-.12:key==='arrowright'?.12:0,key==='arrowup'?-.12:key==='arrowdown'?.12:0)
     else{
-      const actions:Record<string,string>={' ':'play',r:'reset',s:'shuffle',f:'full','+':'plus','=':'plus','-':'minus'}
+      const actions:Record<string,string>={'[':'prev',']':'next',' ':'play',r:'reset',s:'shuffle',f:'full','+':'plus','=':'plus','-':'minus'}
       if(!actions[key])return
       get('#'+actions[key]).click()
     }
