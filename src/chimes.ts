@@ -11,7 +11,7 @@ const voices:Record<string,number[]> = {
   'Pearl':[585,1.49,2.43,.51,.08], 'Iridescent':[480,1.26,1.88,.56,.09],
   'Satin':[110,1.7,2.34,.18,.61], 'Velvet':[91,2.04,3.27,.19,.91],
   'Neon':[368,1.5,2.,.62,.04], 'Magma':[73,2.31,4.32,.36,.84],
-  'Liquid chrome':[258,1.51,2.15,.35,.14]
+  'Jelly':[168,1.56,2.23,.36,.055], 'Liquid chrome':[258,1.51,2.15,.35,.14]
 }
 export function strike(ctx:AudioContext,s:State,volume:number){
   const form=s.name?'':forms[s.form]
@@ -34,6 +34,10 @@ export function strike(ctx:AudioContext,s:State,volume:number){
     const f=pitch*ratio
     oscillator.frequency.setValueAtTime(f,time)
     if(voice==='Liquid chrome')oscillator.frequency.exponentialRampToValueAtTime(f*2.1,time+.132)
+    if(voice==='Jelly'){
+      oscillator.frequency.exponentialRampToValueAtTime(f*1.85,time+.056)
+      oscillator.frequency.exponentialRampToValueAtTime(f*.64,time+.29)
+    }
     oscillator.connect(envelope((1-noise)/(i+1),duration/(1+i*.31)))
     oscillator.start(time);oscillator.stop(time+duration+.02)
   }

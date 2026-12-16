@@ -4,7 +4,7 @@ import type {studio} from './scene'
 // The same model and shaders render in the session. The root is scaled
 // from studio units to metres, with a separate child for the studio origin.
 export async function placeXR(renderer:T.WebGLRenderer,scene:T.Scene,objects:T.Group,
-  session:XRSession,overlay:HTMLElement,render:(t:number)=>void,onEnd:()=>void){
+  session:XRSession,overlay:HTMLElement,render:(t:number)=>void,onEnd:()=>void,baseHeight=1.9){
   const xr=renderer.xr
   const root=new T.Group()
   const ring=new T.Mesh(new T.RingGeometry(.068,.075,56).rotateX(-Math.PI/2),
@@ -50,7 +50,7 @@ export async function placeXR(renderer:T.WebGLRenderer,scene:T.Scene,objects:T.G
     source=await session.requestHitTestSource?.({space:viewer})
     if(!source||done)throw Error('Surface tracking unavailable')
     root.add(objects);scene.add(root,ring)
-    objects.position.set(0,1.9,10)
+    objects.position.set(0,baseHeight,10)
     search()
     reset.onclick=search
     session.addEventListener('select',select)

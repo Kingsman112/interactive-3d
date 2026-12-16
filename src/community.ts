@@ -14,7 +14,7 @@ const sort=el('order') as HTMLSelectElement
 // Only accept same-project versioned designs. No user HTML, remote images or links.
 function parse(issue:Issue):Entry[] {
   if(issue.pull_request || !issue.title.startsWith('[Forma]') || !Number.isSafeInteger(issue.number))return []
-  const hash=issue.body?.match(/^https:\/\/kingsman112\.github\.io\/interactive-3d\/(#v[12345]\/\S+)\s*$/mi)?.[1]
+  const hash=issue.body?.match(/^https:\/\/kingsman112\.github\.io\/interactive-3d\/(#v[123456]\/\S+)\s*$/mi)?.[1]
   const state=hash&&decode(hash)
   if(!state||!hash)return []
   return [{state,hash,author:issue.user.login,votes:issue.reactions?.['+1']??0,

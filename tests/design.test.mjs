@@ -142,7 +142,7 @@ test('The liquid collection preserves Mercury and all six designs round-trip wit
     assert.equal(shuffled.form,s.form)
     assert.equal(shuffled.material,6)
   }
-  assert.equal(decode('#v3/21/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
+  assert.equal(decode('#v3/'+forms.length+'/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
 })
 
 test('Liquid loops have periodic motion and preserve front-facing subjects',()=>{
@@ -232,7 +232,7 @@ test('Stone-only settings round-trip, including maximum length Unicode lines',()
 
 test('The picker opens on Fold, wraps in both directions and only offers one stack',()=>{
   assert.deepEqual(opening(),decode('#fold'))
-  assert.deepEqual(picker.map(id=>forms[id]),['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Halo',
+  assert.deepEqual(picker.map(id=>forms[id]),['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Jelly','Halo',
     'Lotus','Drift','Knot','Ferro','Dew','Shell','Helix'])
   assert.deepEqual(picker.filter(id=>!liquidFor(id)),[0])
   let id=opening().form
@@ -269,7 +269,7 @@ test('Gallery mirrors the picker and includes one example for each new finish',(
   const designs=links.filter(slug=>slug!=='daily').map(slug=>decode('#'+slug))
   assert.equal(links[1],'fold')
   assert.deepEqual(designs.filter(s=>!s.name).map(s=>s.form),picker)
-  for(const [slug,finish] of [['crown','Sapphire'],['rose','Velvet'],['ember','Magma']]){
+  for(const [slug,finish] of [['crown','Sapphire'],['rose','Velvet'],['ember','Magma'],['jelly','Jelly']]){
     const s=decode('#'+slug)
     assert.equal(materials[s.material],finish)
     assert.equal(forms[s.form].toLowerCase(),slug)

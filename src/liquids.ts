@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {brilliant,rose} from './sculptures'
+import {jellyFloor,floorFragment,floorVertex} from './jelly'
 import {liquids,rocks,type Liquid} from './design'
 
 type Name = Liquid['name']
@@ -41,9 +42,15 @@ export function liquidModels(material:T.ShaderMaterial){
   let crown:T.BufferGeometry|undefined,petals:T.BufferGeometry|undefined
   const solid=new T.Mesh<T.BufferGeometry>(sphere,material)
   solid.layers.enable(1)
-  root.add(solid)
+  const floor=new T.Mesh(new T.PlaneGeometry(16,16),new T.ShaderMaterial({
+    uniforms:material.uniforms,vertexShader:floorVertex,fragmentShader:floorFragment,
+    transparent:true,depthWrite:false
+  }))
+  floor.rotation.x=-Math.PI/2
+  floor.renderOrder=-1
+  root.add(solid,floor)
   return {
-    root,
+    root,floor,
     pose(look:Liquid,form:number,phase:number,yaw:number,pitch:number,scale:number,auto:boolean,rigid:boolean){
       const name=look.name
       solid.visible=name!=='Drift'
@@ -71,6 +78,13 @@ export function liquidModels(material:T.ShaderMaterial){
         solid.geometry=petals??=rose()
       }else solid.geometry=sphere
       if(drops)drops.visible=!solid.visible
+      if(name==='Jelly'){
+        root.position.y=jellyFloor
+        root.rotation.set(0,yaw,0)
+        root.scale.setScalar(1)
+        return code(name)
+      }
+      root.position.y=.13
       const rock=auto && rocks(form)
       root.rotation.set(pitch+(rock?.14*Math.sin(phase):0),yaw+(rock?.31*Math.sin(phase):0),
         rock?.27*Math.cos(phase):0)
@@ -78,6 +92,7 @@ export function liquidModels(material:T.ShaderMaterial){
       return code(name)
     },
     dispose(){
+      floor.geometry.dispose();floor.material.dispose()
       sphere.dispose();ring?.dispose();knot?.dispose();crown?.dispose();petals?.dispose()
       drops?.geometry.dispose();drops?.dispose()
     }

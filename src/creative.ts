@@ -1,4 +1,4 @@
-import { cameras, qualities, lightingNames, rigidSurface, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
+import { cameras, qualities, lightingNames, isJelly, decode, rigidSurface, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
 import { relief } from './photo'
 import { supportsName } from './objects'
 import { icon } from './icons'
@@ -67,7 +67,7 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
   skies.forEach((name,i)=>sky.add(new Option(name,String(i))))
   for(const mode of ['type','effects','sound','photo']){
     el(mode).onclick=()=>{
-      const [a,b]=palette(s)
+      const [a,b]=palette(s,view.hasPhoto())
       input('top').value=input('paint1').value=a
       input('bottom').value=input('paint2').value=b
       input('letters').value=s.name
@@ -77,6 +77,14 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       dialog(mode).showModal()
       if(mode==='type')input('letters').focus()
     }
+  }
+  el('open-jelly').onclick=()=>{
+    const jelly=decode('#jelly')!
+    jelly.colors=palette(s,view.hasPhoto()).map(v=>v.slice(1)).join('')
+    jelly.playing=s.playing
+    jelly.dark=s.dark
+    dialog('effects').close()
+    load(jelly)
   }
   material.onchange=()=>{s.material=+material.value;sync()}
   sky.onchange=()=>{s.sky=+sky.value;if(s.sky)s.dark=true;sync()}
@@ -125,6 +133,7 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
     camera.value=String(s.camera)
     material.options[0].textContent=view.hasPhoto()?'Original':'Satin'
     material.value=String(s.material)
+    el('open-jelly').hidden=materials[s.material]!=='Jelly'||(isJelly(s)&&!view.hasPhoto())
     sky.value=String(s.sky)
     document.body.classList.toggle('night',s.dark)
     el('theme').setAttribute('aria-pressed',String(s.dark))

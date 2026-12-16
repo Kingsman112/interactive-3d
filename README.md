@@ -12,7 +12,8 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 - Press **2** for [Crown](https://kingsman112.github.io/interactive-3d/#crown), **3** for [Rose](https://kingsman112.github.io/interactive-3d/#rose) or **4** for [Ember](https://kingsman112.github.io/interactive-3d/#ember). Try Sapphire, Velvet and Magma on other shapes in **Effects → Material**.
 - [Helix](https://kingsman112.github.io/interactive-3d/#afterglow) is the one tile sample. Old Ripple, Orbit, Spindle and Wave links and presets still open. The arrows, Shuffle and daily remixes use the current collection.
 - Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **9**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
-- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes seventeen finishes, four lighting setups and Manual, Orbit, Dolly, Crane, Cinema, Flyby and Glide camera paths.
+- Press **0** for [Jelly](https://kingsman112.github.io/interactive-3d/#jelly). Choose **Square** or [Drop](https://kingsman112.github.io/interactive-3d/#jelly-drop) in Parameters. Press and release the gel to see it spread and spring back on the floor. Adjust Height, Bubbles and Density, choose a color, or use Effects to change the top and base colors. Elasticity and Roughness are in Advanced settings. Use **Effects → Material → Jelly** to give another form the same wet finish.
+- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes eighteen finishes, four lighting setups and Manual, Orbit, Dolly, Crane, Cinema, Flyby and Glide camera paths.
 - Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
 - Drag Crown to turn the gemstone. It keeps its cut under every finish. Diamond, Sapphire, Glass, Porcelain and solid metal finishes also resist pressure. Fold in marble and Mercury in liquid chrome retain their touch response. Your Elasticity setting returns when you switch back.
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
@@ -111,7 +112,7 @@ Or pick a design to edit now.
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Press **[** or **]** to switch between all seventeen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
+- Press **[** or **]** to switch between all eighteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -134,6 +135,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 
 ## How it works
 
+- `src/jelly.ts` models the grounded jelly, including pressure response, refraction, trapped air and colored light on the floor. Jelly designs store shape, height, bubble amount and density in a v6 link around the existing design settings.
 - `src/keepsakes.ts` builds Crystal, Coin, Ink and Hourglass. `src/presentation.ts` coordinates the gift box and live wallpaper. `src/room.ts` handles desk placement and camera cleanup.
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
 - `src/lighting.ts` and `src/finish.ts` combine GGX highlights, Fresnel reflections and filtered shadows. Photo mode combines jittered light and camera samples.

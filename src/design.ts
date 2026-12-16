@@ -16,11 +16,12 @@ export const liquids = [
   {name:'Crystal',material:1,finish:8,rig:0,camera:4,yaw:-.19,pitch:.08,phase:.3},
   {name:'Coin',material:4,finish:5,rig:0,camera:1,yaw:-.35,pitch:.05,phase:.12},
   {name:'Ink',material:6,finish:6,rig:2,camera:2,yaw:-.12,pitch:.04,phase:.12},
-  {name:'Hourglass',material:4,finish:5,rig:0,camera:4,yaw:-.42,pitch:.13,phase:1.12}
+  {name:'Hourglass',material:4,finish:5,rig:0,camera:4,yaw:-.42,pitch:.13,phase:1.12},
+  {name:'Jelly',material:17,finish:0,rig:0,camera:0,yaw:-.53,pitch:.39,phase:.23}
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
 // Keep saved form IDs stable. Only these models appear in the picker and remixes.
-export const collection=['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Halo','Lotus','Drift',
+export const collection=['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Jelly','Halo','Lotus','Drift',
   'Knot','Ferro','Dew','Shell','Helix'].map(name=>forms.indexOf(name))
 export function adjacent(form:number,step:1|-1){
   const i=collection.indexOf(form)
@@ -48,7 +49,17 @@ export const finishes = [
   ['Bloom', '#ffa599', '#7221c5'], ['Dusk', '#bcbcff', '#242568'],
   ['Citrus', '#ebfa69', '#087c62']
 ]
-export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble','Sapphire','Velvet','Magma']
+export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble','Sapphire','Velvet','Magma','Jelly']
+export const jellyFinishes=[
+  ['Raspberry','#ff3854','#c30638'],['Apricot','#ff9742','#fa3821'],
+  ['Honey','#ffdf61','#fb8913'],['Lime','#d8ff55','#56c82d'],
+  ['Mint','#65ffcf','#049994'],['Ocean','#5af4ff','#1061dc'],
+  ['Blueberry','#859aff','#4930ce'],['Grape','#df86ff','#9511ac'],
+  ['Peach','#ffcebc','#ff6588'],['Ice','#f6fffe','#afddef']
+]
+export const jellyDefaults=()=>({shape:1,height:100,bubbles:55,density:58})
+export const isJelly=(s:State)=>!s.name && forms[s.form]==='Jelly'
+export const swatches=(s:State,photo=false)=>!photo && isJelly(s)?jellyFinishes:finishes
 // Keep the saved elasticity setting for when the user returns to a soft finish.
 // Crown keeps its cut with any coating. A 3D name can share its underlying form ID.
 const rigidFinishes=new Set(['Diamond','Sapphire','Glass','Porcelain','Titanium','Chrome','Gold','Rose gold'])
@@ -88,7 +99,7 @@ export const isFold=(s:State)=>!s.name && liquidFor(s.form)?.name==='Fold'
 export const inscribed=(s:State)=>isFold(s) && !!(s.fold.inscription || s.fold.caption || s.fold.signature || s.fold.gem || s.fold.back)
 export const facingFront=(s:State)=>inscribed(s) && !s.fold.repeat
 export const defaults = () => ({
-  fold:foldDefaults(), label:"", date:"",
+  fold:foldDefaults(), jelly:jellyDefaults(), label:"", date:"",
   rig:0, camera:0, travel:65, elastic:75, gloss:100, exposure:100,
   form: 0, layers: 32, twist: 210, spacing: 12, speed: 1, auto: true, playing: true,
   name: "", dark: false, material: 0, sky: 0, colors: "",
@@ -152,6 +163,10 @@ const angle = (value: number) => Number((value % (Math.PI * 2)).toFixed(5))
 export function encode(s:State){
   const core=encodeCore(s)
   if(s.name)return core
+  if(isJelly(s)){
+    const {shape,height,bubbles,density}=s.jelly
+    return '#v6/'+[shape,height,bubbles,density,core.slice(1)].join('/')
+  }
   const f=isFold(s)?s.fold:foldDefaults()
   const label=personalForm(s.form)?s.label:''
   const date=forms[s.form]==='Coin'?s.date:''
@@ -179,8 +194,8 @@ export function validName(name: string) {
   return name.length <= 18 && name === name.trim() && !/[\p{C}\p{Zl}\p{Zp}]/u.test(name)
 }
 
-export function palette(s:State) {
-  const [,top,bottom=top] = finishes[s.finish]
+export function palette(s:State,photo=false) {
+  const [,top,bottom=top] = swatches(s,photo)[s.finish]
   return s.colors ? ['#'+s.colors.slice(0,6),'#'+s.colors.slice(6)] : [top,bottom]
 }
 
@@ -210,6 +225,14 @@ export function loopPose(s: State, fraction: number, relief=false) {
 }
 
 export function decode(hash: string): State | null {
+  if(hash.startsWith('#v6/') && hash.length<550){
+    const a=hash.split('/')
+    if(a[5]!=='v3' || !a.slice(1,5).every(v=>/^\d{1,3}$/.test(v)))return null
+    const s=decode('#'+a.slice(5).join('/'))
+    const [shape,height,bubbles,density]=a.slice(1,5).map(Number)
+    if(!s || !isJelly(s) || shape>1 || height<65 || height>130 || bubbles>100 || density>100)return null
+    return {...s,jelly:{shape,height,bubbles,density}}
+  }
   if(hash.startsWith('#v5/') && hash.length<2700){
     const a=hash.split('/')
     if(!['v3','v4'].includes(a[9]) || !a.slice(1,5).every(v=>/^\d{1,4}$/.test(v)))return null
@@ -273,6 +296,11 @@ export function decode(hash: string): State | null {
     }catch{return null}
   }
   if (hash === '#daily') return daily()
+  if (hash === '#jelly-drop') {
+    const drop=decode('#jelly')!
+    drop.jelly.shape=0
+    return drop
+  }
   const preset = presets.get(hash.slice(1))
   if (preset) return {...defaults(), ...preset}
   if (hash.length > 120 || !hash.startsWith('#v1/')) return null

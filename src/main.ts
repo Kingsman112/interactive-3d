@@ -4,7 +4,7 @@ import {icon} from './icons'
 import {studio,clamp} from './scene'
 import {connectRoom} from './room'
 import {presentation} from './presentation'
-import {today,forms,readShare,personalForm,inscribed,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {isJelly,swatches,today,forms,readShare,personalForm,inscribed,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {foldEditor} from './fold-editor'
 import {creative} from './creative'
@@ -50,7 +50,7 @@ function start(){
   const view=studio(canvas,state)
   count('studio')
   if(location.hash==='#daily')count('daily')
-  if(/^#v[12345]\//.test(location.hash) && decode(location.hash))count('shared')
+  if(/^#v[123456]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
   const audio=connectSound(state,()=>{state.playing=true;sync()})
   view.setAudio(audio.sample)
@@ -75,35 +75,55 @@ function start(){
   },{signal})
   canvas.addEventListener('webglcontextrestored',()=>{loading.hidden=true;view.refresh()},{signal})
   const updates:Array<()=>void>=[]
-  finishes.forEach(([name,color,bottom],index)=>{
+  finishes.forEach((_,index)=>{
     const button=document.createElement('button')
-    button.title=name
-    button.setAttribute('aria-label',name)
-    button.style.setProperty('--paint',bottom?'linear-gradient('+color+','+bottom+')':color)
     button.onclick=()=>{state.finish=index;state.colors='';sync()}
     get('#colors').append(button)
     updates.push(()=>{
+      const [name,color,bottom]=swatches(state,view.hasPhoto())[index]
+      if(button.title!==name){
+        button.title=name
+        button.setAttribute('aria-label',name)
+        button.style.setProperty('--paint',bottom?'linear-gradient('+color+','+bottom+')':color)
+      }
       button.setAttribute('aria-pressed',String(!state.colors && state.finish===index))
       if(state.finish===index)get('#finish').textContent=name
     })
   })
-  function slider(key:'layers'|'twist'|'spacing'|'speed',label:string,min:number,max:number,step:number,unit:string){
+  const jellyPanel=get('#jelly-settings')
+  for(const [shape,id] of ['#jelly-drop','#jelly-square'].entries()){
+    const button=get(id)
+    button.onclick=()=>{state.jelly.shape=shape;sync()}
+    updates.push(()=>button.setAttribute('aria-pressed',String(state.jelly.shape===shape)))
+  }
+  function slider(key:'layers'|'twist'|'spacing'|'speed'|'height'|'density'|'bubbles',label:string,min:number,max:number,step:number,unit:string){
+    const jelly=key==='height'||key==='density'||key==='bubbles'
     const wrap=document.createElement('label')
     wrap.innerHTML='<span class="label">'+label+'<output></output></span><input type="range">'
     const input=wrap.querySelector('input')!
     Object.assign(input,{min,max,step})
     input.setAttribute('aria-label',label)
-    input.oninput=()=>{state[key]=input.valueAsNumber;sync()}
-    get(key==='speed'?'#motion':'#geometry').append(wrap)
+    input.oninput=()=>{
+      if(jelly)state.jelly[key]=input.valueAsNumber
+      else state[key]=input.valueAsNumber
+      sync()
+    }
+    const panel=jelly?jellyPanel:get(key==='speed'?'#motion':'#geometry')
+    panel.append(wrap)
     updates.push(()=>{
-      input.value=String(state[key])
-      input.style.setProperty('--value',(state[key]-min)/(max-min)*100+'%')
-      const value=state[key].toFixed(step<1?1:0)+unit
+      if(key==='density'||key==='bubbles')wrap.hidden=state.material!==defaultMaterial(state.form)
+      const current=jelly?state.jelly[key]:state[key]
+      input.value=String(current)
+      input.style.setProperty('--value',(current-min)/(max-min)*100+'%')
+      const value=current.toFixed(step<1?1:0)+unit
       input.setAttribute('aria-valuetext',value)
       wrap.querySelector('output')!.textContent=value
     })
   }
   sliders.forEach(([key,label,min,max,step,unit])=>slider(key,label,min,max,step,unit))
+  slider('height','Height',65,130,1,'%')
+  slider('bubbles','Bubbles',0,100,1,'%')
+  slider('density','Density',0,100,1,'%')
   function sync(){
     updates.forEach(fn=>fn())
     effects()
@@ -112,6 +132,7 @@ function start(){
     const special=!!state.name || view.hasPhoto()
     const sliderLabels=document.querySelectorAll<HTMLElement>('#geometry .label')
     const photo=view.hasPhoto(),orb=!special && !!liquidFor(state.form)
+    jellyPanel.hidden=photo||!isJelly(state)
     get('#geometry').hidden=orb
     get('#geometry + hr').hidden=orb
     const natural=photo && !state.material
@@ -129,7 +150,7 @@ function start(){
     })
     get('#category').textContent=special?'CREATE':'FORM'
     get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Photo':forms[state.form]
-    get('#hint').textContent=photo?'Drag to tilt':orb && !rigidSurface(state) && state.elastic?(forms[state.form]==='Ink'?'Touch to scatter':'Touch or hover to sculpt'):'Drag to orbit'
+    get('#hint').textContent=photo?'Drag to tilt':orb && !rigidSurface(state) && state.elastic?(isJelly(state)?'Press to wobble':forms[state.form]==='Ink'?'Touch to scatter':'Touch or hover to sculpt'):'Drag to orbit'
     const position=collection.indexOf(state.form)
     get('#counter').textContent=special?'':position<0?'ARCHIVE':String(position+1).padStart(2,'0')+' / '+collection.length
     get('#auto').setAttribute('aria-checked',String(state.auto))
@@ -229,7 +250,7 @@ function start(){
     const photo=view.hasPhoto()
     state.yaw=photo?clamp(state.yaw+x*.38,-.44,.44):state.yaw+x
     const bound=photo?.32:1.5
-    state.pitch=clamp(state.pitch+y*(photo?.38:1),-bound,bound)
+    state.pitch=!photo && isJelly(state)?clamp(state.pitch+y,.1,1.24):clamp(state.pitch+y*(photo?.38:1),-bound,bound)
     view.refresh()
   }
   const pointers=new Map<number,PointerEvent>()

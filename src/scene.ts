@@ -8,8 +8,9 @@ import {lighting} from './lighting'
 import {SoftBody,cameraPath,chooseQuality} from './motion'
 import {placeXR} from './room'
 import {keepsakes} from './keepsakes'
+import {jellyFloor,jellyPose} from './jelly'
 import {liquidModels} from './liquids'
-import {personalForm,palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
+import {isJelly,personalForm,palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
 export function studio(canvas:HTMLCanvasElement,s:State){
@@ -141,10 +142,12 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     feature.visible=special
     updateEngraving()
     const look=special?undefined:liquidFor(s.form)
+    const jelly=look?.name==='Jelly'
+    liquid.floor.visible=jelly && !transparent
     pieces.root.visible=!!look && personalForm(s.form)
     liquid.root.visible=!!look && !pieces.root.visible
     stack.visible=!special && !look
-    const [top,bottom]=palette(s)
+    const [top,bottom]=palette(s,photo)
     const surface=photo ? photoFinish : material
     const u=surface.uniforms
     u.paint.value.set(top)
@@ -171,7 +174,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     surface.transparent=s.material===1
     surface.depthWrite=s.material!==1
     scene.background=transparent?null:background.set(s.dark?'#101117':'#f4f3ef')
-    shade.visible=!transparent && !s.dark
+    shade.visible=!transparent && !s.dark && !jelly
     halo.visible=s.dark && !transparent
     halo.material.uniforms.tint.value.set(bottom).convertLinearToSRGB()
     halo.material.uniforms.power.value=(s.material===3?.35:.16)+.1*beat
@@ -195,13 +198,21 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     if(look && aspect<.91 && s.camera)span*=1.09
     camera.fov=2*Math.atan(span/26)*180/Math.PI
     const path=photo?.19:1
-    camera.position.set(truck*path,boom*path,1).normalize().multiplyScalar(13/dolly).add(center)
+    const elevation=jelly?Math.tan(clamp(pitch+boom*.42,.1,1.24)):boom*path
+    camera.position.set(truck*path,elevation,1).normalize().multiplyScalar(13/dolly).add(center)
     camera.lookAt(center)
     if(jitterX||jitterY)camera.setViewOffset(w,h,jitterX,jitterY,w,h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     if(pieces.root.visible)pieces.pose(s,phase,angle,pitch,pulse)
     else if(look){
+      if(jelly){
+        const force=body.positions[clamp(Math.round((body.y/5+.5)*31),0,31)]
+        const {radius,height,leanX,leanZ}=jellyPose(s.jelly,phase,u.elastic.value,force,beat,angle,body.x)
+        u.gelBody.value.set(radius,height,s.jelly.shape,u.elastic.value)
+        u.gelLean.value.set(leanX,leanZ)
+        u.gelDetails.value.set(s.jelly.bubbles/100,s.jelly.density/100)
+      }
       const sway=facingFront(s) && s.auto ? Math.sin(phase)*.16 : 0
       u.orb.value=liquid.pose(look,s.form,phase,angle+sway,pitch,pulse,s.auto,rigid)
     }
@@ -240,8 +251,9 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     shade.position.set(-.16*rig.uniforms.light.value.x,foot,-10.25)
     // Quality changes the light pass, spatial sampling, reflection detail and pixel budget.
     const detail=immersive?0:Math.min(tier-1,2)
-    rig.update(s.rig,photo?0:detail,special?6:size,jitterX*.37,jitterY*.37)
-    if(!photo && !pieces.root.visible)rig.shadows(renderer,scene,surfaces.depth)
+    const gel=jelly && s.material===17
+    rig.update(s.rig,photo || gel?0:detail,special?6:size,jitterX*.37,jitterY*.37)
+    if(!photo && !gel && !pieces.root.visible)rig.shadows(renderer,scene,surfaces.depth)
     else rig.uniforms.detail.value=0
     renderer.render(scene,immersive?viewer:camera)
   }
@@ -255,7 +267,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
         if(last && s.playing)s.phase+=clamp((time-last)/1000,0,.05)*s.speed
         last=time
         render(canvas.width,canvas.height,false)
-      },()=>{immersive=false;resize();done()})
+      },()=>{immersive=false;resize();done()},!photo && isJelly(s)?-jellyFloor:undefined)
     },
     editFold(on:boolean){editingFold=on;dirty=true},
     quality(){return {choice:quality,auto}},

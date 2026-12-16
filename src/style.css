@@ -534,3 +534,21 @@ body.placing main #stage{inset:0}
 #room-controls input{margin-top:6px;appearance:auto;background:none;accent-color:#e7ba82}
 #room-dialog .actions{flex-wrap:wrap}
 #room-dialog .actions button{min-width:max-content}
+
+/* Jelly shares the finish and motion controls with the rest of the collection. */
+#jelly-shapes{display:flex;gap:4px;padding:4px;border-radius:22px;background:#ecece8}
+#jelly-shapes button{flex:1;gap:6px;height:33px;font-size:13px}
+#jelly-shapes svg{width:17px;height:17px}
+#jelly-shapes [aria-pressed=true]{background:white;box-shadow:0 1px 4px #0001}
+.night #jelly-shapes{background:#121219}
+.night #jelly-shapes [aria-pressed=true]{background:#363740}
+#jelly-shapes [aria-pressed=true] svg{stroke:var(--accent)}
+#jelly-settings .label{margin:12px 0 6px}
+#open-jelly{margin:12px 0 0;width:100%}
+@media(max-width:650px) and (min-height:521px){
+ #jelly-settings{display:contents}
+ #jelly-shapes{grid-column:span 2;margin-top:10px}
+ #settings:has(#jelly-settings:not([hidden])) #motion{grid-area:5 / 2}
+ #settings:has(#jelly-settings:not([hidden]))>.label:has(#auto){grid-area:6 / 1 / 7 / 3}
+ main:has(#settings:not([hidden]) #jelly-settings:not([hidden])) #stage{bottom:317px}
+}
