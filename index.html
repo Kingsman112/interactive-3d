@@ -31,14 +31,13 @@
 }
 </script>
 <style>.booting header button,.booting main>:not(#stage){visibility:hidden}</style>
-  <script type="module" crossorigin src="./assets/studio-Dj4pV9Da.js"></script>
+  <script type="module" crossorigin src="./assets/studio-BqHOIT5Q.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/style-D6NJeB5b.js">
   <link rel="modulepreload" crossorigin href="./assets/webgl-Db-EWAVY.js">
-  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
   <link rel="modulepreload" crossorigin href="./assets/renderer-BdK-5AWi.js">
-  <link rel="modulepreload" crossorigin href="./assets/objects-v9xi--JO.js">
+  <link rel="modulepreload" crossorigin href="./assets/objects-CdteYfow.js">
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-CFMm-XO7.js">
-  <link rel="modulepreload" crossorigin href="./assets/scene-DcfsuzRa.js">
+  <link rel="modulepreload" crossorigin href="./assets/scene-CP6Q8mMF.js">
   <link rel="stylesheet" crossorigin href="./assets/style-21PxHAAH.css">
 </head>
 <body class="booting">
@@ -245,9 +244,18 @@
     <div id="duration"><label for="length">Loop</label>
     <select id="length"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option></select></div>
   </div>
-  <div id="quality"><label for="resolution">Resolution</label><select id="resolution"></select></div>
+  <div class="duo" id="quality">
+    <div><label id="resolution-label" for="resolution">Resolution</label><select id="resolution"></select></div>
+    <div id="gif-rate" hidden>
+      <label for="gif-fps">Frame rate</label>
+      <select id="gif-fps"><option value="50">50 fps</option><option value="25">25 fps</option></select>
+    </div>
+  </div>
   <p id="wall-note" hidden>Choose the shape of your screen. Open the downloaded file in a browser or a compatible wallpaper app such as Lively. It loops offline with no sound.</p>
-  <p id="motion-note">Silent loop. The last few seconds of audio activity shape the motion. Videos repeat when loop playback is on.</p>
+  <p id="motion-note">
+    <span id="gif-note" hidden></span>
+    <span id="video-note">Silent loop. The last few seconds of audio activity shape the motion. Videos repeat when loop playback is on.</span>
+  </p>
   <progress id="encoding" max="100" hidden></progress>
   <div class="actions">
     <button class="primary" id="render" data-icon="play">Create loop</button>
