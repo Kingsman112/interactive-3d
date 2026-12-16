@@ -170,7 +170,9 @@ npm run android:debug
 
 Open the `android/` directory in Android Studio for an emulator or device. The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`. Release builds use `npm run android:release` and require a local signing configuration. Keep signing files and passwords out of Git. GitHub Actions builds the debug APK on `mobile-app` and uploads it as `forma-debug-apk`.
 
-On Android, touch pressure sends native haptics, Photo opens the Android picker or camera, Share uses the Android share sheet, exports save under `Documents/Forma`, and the WebGL renderer pauses while the app is backgrounded.
+On Android, touch pressure sends native haptics, Photo opens the Android picker or camera, Share uses the Android share sheet, exports save under `Documents/Forma`, and the WebGL renderer pauses while the app is backgrounded. Settings checks GitHub Releases on launch and can download a verified APK update. The update must be signed by the same permanent key as the installed app.
+
+The `mobile-app` workflow publishes a release only when `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are configured as GitHub Actions secrets. It also publishes a SHA-256 file and JSON metadata beside the APK. The first transition from the existing ephemeral debug APK to the permanent release key requires a one-time reinstall; later updates preserve app data.
 
 WallpaperService, MediaStore gallery insertion and emulator instrumentation are documented in [PROGRESS.md](PROGRESS.md) for the next phase. The browser deployment on `main` and GitHub Pages remains unchanged.
 

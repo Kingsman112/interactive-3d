@@ -3,7 +3,7 @@ import { relief } from './photo'
 import { supportsName } from './objects'
 import { icon } from './icons'
 import type { studio } from './scene'
-import {pickPhoto} from './native'
+import {pickPhoto, isNative} from './native'
 
 const el = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const input = (id:string)=>el<HTMLInputElement>(id)
@@ -32,8 +32,10 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       'Ultra preview. Export a PNG to combine 12 light and edge samples.'
     ][value]
   }
-  try{const value=Number(localStorage.getItem('forma.quality'))
+  try{const stored=localStorage.getItem('forma.quality')
+    const value=stored===null && isNative()?3:stored===null?0:Number(stored)
     setQuality(qualities[value]?value:0)
+    if(stored===null && isNative())localStorage.setItem('forma.quality',String(value))
   }catch{setQuality(0)}
   quality.onchange=()=>{
     setQuality(+quality.value)

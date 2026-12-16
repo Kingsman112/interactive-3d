@@ -176,7 +176,11 @@
 <label for="settings-motion"><input id="settings-motion" type="checkbox" checked> Automatic motion</label>
 <label for="settings-theme">Theme</label><select id="settings-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
 <p>Rendering quality, sound and export preferences are available in Effects and Export. Forma stores these choices on this device.</p>
+<button id="check-updates" class="pill" type="button">Check for updates</button>
 </dialog>
+<dialog id="update-dialog" aria-labelledby="update-title"><button title="Close" data-icon="close"></button><p class="eyebrow">FORMA UPDATE</p><h2 id="update-title">A new studio build is ready</h2>
+<dl class="update-meta"><div><dt>Installed</dt><dd id="update-current">—</dd></div><div><dt>Latest</dt><dd id="update-latest">—</dd></div><div><dt>Download</dt><dd id="update-size">—</dd></div></dl>
+<p id="update-notes"></p><progress id="update-progress" max="1" value="0" hidden></progress><p id="update-status" role="status">Ready to download.</p><menu><button id="update-later" class="pill" type="button">Remind me later</button><button id="update-now" type="button">Update now</button></menu></dialog>
 <dialog id="help-dialog" aria-labelledby="guide"><button title="Close" data-icon="close"></button><h2 id="guide">Studio guide</h2>
 <p>Make a 3D wallpaper in Forma. Pick a sculpture from the <a href="./gallery.html">gallery</a> or try the daily remix. Everyone starts with the same design each day at midnight UTC.</p>
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>

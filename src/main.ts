@@ -12,11 +12,14 @@ import {connectSound} from './sound'
 import {supportsName} from './objects'
 import {connectOutput} from './output'
 import {impact, installLifecycle, setHaptics} from './native'
+import {connectUpdater} from './updater'
 
 const get=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
 const canvas=get<HTMLCanvasElement>('canvas')
 const initial=readShare(location.hash)
 const state=initial.state ?? opening()
+if(localStorage.getItem('forma.motion')===null) localStorage.setItem('forma.motion','on')
+if(localStorage.getItem('forma.motion')==='on') state.playing=true
 if(!supportsName(state.name))state.name=''
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 if(reduced)state.playing=false
@@ -65,13 +68,14 @@ function start(){
   themeSetting.value=localStorage.getItem('forma.theme')??'system'
   get('#app-settings').onclick=()=>appSettings.showModal()
   hapticsSetting.onchange=()=>{setHaptics(hapticsSetting.checked);localStorage.setItem('forma.haptics',hapticsSetting.checked?'on':'off')}
-  motionSetting.onchange=()=>{state.playing=motionSetting.checked;sync()}
+  motionSetting.onchange=()=>{state.playing=motionSetting.checked;localStorage.setItem('forma.motion',motionSetting.checked?'on':'off');sync()}
   themeSetting.onchange=()=>{
     localStorage.setItem('forma.theme',themeSetting.value)
     document.body.classList.toggle('night',themeSetting.value==='dark'||(themeSetting.value==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))
   }
   view.setAudio(audio.sample)
   connectOutput(view,state,audio)
+  connectUpdater()
   const room=connectRoom(view)
   const engraver=foldEditor(view,state,sync)
   const effects=creative(view,state,sync,next=>{setHash('');load(next)})

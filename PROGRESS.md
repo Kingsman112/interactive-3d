@@ -21,6 +21,10 @@ Branch: `mobile-app`
 - `npm test` passes with the existing model/material tests.
 - `npx cap sync android` passes and copies the full offline renderer into APK assets.
 - GitHub Actions run `49874202882` completed successfully and produced the `forma-debug-apk` artifact.
+- Android starts with Ultra Realistic quality and automatic motion on first launch; explicit choices persist locally.
+- Added native GitHub release update checks, progress download, SHA-256 verification, installed-signing-key verification and Android installer handoff.
+- Added system-bar/display-cutout insets handling for edge-to-edge layouts.
+- Added a release workflow that versions builds, creates checksums/metadata and publishes a signed release when the four Android signing secrets are configured.
 - Android Gradle compilation is configured, but this environment lacks a usable Android SDK and Gradle cannot load native libraries from its temporary filesystem. Run `npm run android:debug` on a machine with Android Studio or use the included GitHub Actions workflow.
 
 ## Remaining phases
@@ -29,3 +33,7 @@ Branch: `mobile-app`
 - Add native gallery MediaStore export for scoped Android storage.
 - Add Android instrumentation and gesture tests on an emulator.
 - Sign release builds and generate the Play Store AAB.
+
+## Update signing note
+
+The current CI debug APK is signed by GitHub's ephemeral debug key. It cannot receive a future release signed by a different key. Configure a permanent keystore through `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` before publishing releases; users who installed the debug APK will need one manual uninstall/reinstall to move to that release identity. Future releases signed by the same permanent key update in place and preserve app data.
