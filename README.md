@@ -87,10 +87,12 @@ Choose **Export**, select MP4, WebM or GIF, choose a size and duration, then cli
 | Format | Options |
 | --- | --- |
 | MP4 / WebM | H.264 or VP8 at 24 fps, 360, 720 or 1080 pixels on the short side |
-| GIF | 12 fps, 288, 432 or 576 pixels on the short side |
+| GIF | 50 fps by default or 25 fps for smaller files, 288, 432 or 576 pixels on the short side |
 | PNG / transparent PNG | Current view, 1440 × 3200 phone, 3840 × 2160 desktop or 2048 × 2048 square |
 
-Loops are 5, 10 or 15 seconds. **Sound** lets the microphone or a local music file affect the animation. Exports use recent audio levels and are silent. Video encoding requires WebCodecs and the relevant browser codec on HTTPS or localhost. Use GIF when video encoding is unavailable. Larger exports can take longer than the playback duration.
+Loops are 5, 10 or 15 seconds. GIFs repeat continuously. At 50 fps each frame lasts 20 ms. A 5-second loop contains 250 frames, so it takes longer to render than the 125 frames at 25 fps.
+
+**Sound** lets the microphone or a local music file affect the animation. Exports use recent audio levels and are silent. Video encoding requires WebCodecs and the relevant browser codec on HTTPS or localhost. Use GIF when video encoding is unavailable. Larger exports can take longer than the playback duration.
 
 Photos and audio stay on the device. Photo results are shared as files. Editable design links include the text of any name you add. Names support up to 18 characters from the bundled Manrope subset, including Latin, Greek and Cyrillic letters.
 

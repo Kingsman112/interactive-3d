@@ -88,6 +88,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   const kind=el<HTMLSelectElement>('kind')
   const length=el<HTMLSelectElement>('length')
   const resolution=el<HTMLSelectElement>('resolution')
+  const gifFps=el<HTMLSelectElement>('gif-fps')
   const video=el<HTMLVideoElement>('loop')
   const render=el<HTMLButtonElement>('render')
   const cancel=el<HTMLButtonElement>('cancel')
@@ -133,7 +134,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     save.download='Forma-'+(view.hasPhoto()?'Photo':state.name?'Name':forms[state.form])+'-'+format.value+'.'+ext
     save.hidden=false
     render.hidden=true
-    progress.textContent=''
+    progress.textContent=ext==='gif'?gifFps.value+' fps · '+(blob.size/1e6).toFixed(1)+' MB':''
   }
   function dimensions(){
     const size=Number(resolution.value)
@@ -145,6 +146,11 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   async function prepare(){
     const current=++generation
     release()
+    if(kind.value==='gif'){
+      const frames=Number(length.value)*Number(gifFps.value)
+      const hint=gifFps.value==='50'?'Choose 25 fps for a smaller file.':'Choose 50 fps for smoother motion.'
+      el('gif-note').textContent=frames+' frames in a silent loop. '+hint
+    }
     previewPhone(format.value==='phone')
     render.hidden=still() && !photographic()
     render.lastChild!.textContent=photographic()?'Render photo':'Create loop'
@@ -169,19 +175,23 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     const sizes=still()?['Current view','Phone · 1440 × 3200','Desktop · 3840 × 2160','Square · 2048 × 2048']:['','Phone · 9:16','Desktop · 16:9','Square · 1:1']
     sizes.forEach((label,i)=>{if(label)format.add(new Option(label,Object.keys(formats)[i]))})
     format.value=prev && (prev!=='view'||still())?prev:still()?'view':'square'
-    for(const id of ['quality','duration','motion-note'])el(id).hidden=still()
+    const gif=kind.value==='gif'
+    el('gif-rate').hidden=el('gif-note').hidden=!gif
+    el('video-note').hidden=gif
+    el('resolution-label').textContent=gif?'Short side':'Resolution'
+    for(const id of ['quality','duration'])el(id).hidden=still()
     el('wall-note').hidden=kind.value!=='wallpaper'
     el('motion-note').hidden=still()||kind.value==='wallpaper'
     if(kind.value==='wallpaper' && !['phone','desktop'].includes(prev))format.value=matchMedia('(orientation:portrait)').matches?'phone':'desktop'
     resolution.replaceChildren()
-    for(const size of kind.value==='gif'?[288,432,576]:[360,720,1080]){
-      resolution.add(new Option(size+' px short side',String(size)))
+    for(const size of gif?[288,432,576]:[360,720,1080]){
+      resolution.add(new Option(size+(gif?' px':' px short side'),String(size)))
     }
     resolution.selectedIndex=1
     void prepare()
   }
   function lock(on:boolean){
-    for(const input of [kind,format,length,resolution])input.disabled=on
+    for(const input of [kind,format,length,resolution,gifFps])input.disabled=on
     render.disabled=phone.disabled=on
     cancel.hidden=bar.hidden=!on
     if(on)bar.value=0
@@ -209,6 +219,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
       const wallpaper=kind.value==='wallpaper'
       const blob=await view.movie(width,height,frame=>encodeLoop({
         kind:wallpaper?'webm':kind.value,width,height,frame,seconds,signal:ctrl.signal,volume,
+        gifFps:gifFps.value==='25'?25:50,
         update:value=>{bar.value=value;progress.textContent='Rendering '+value+'%'}
       }))
       if(wallpaper){
@@ -232,7 +243,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     changeType()
   }
   kind.onchange=changeType
-  format.onchange=length.onchange=resolution.onchange=prepare
+  format.onchange=length.onchange=resolution.onchange=gifFps.onchange=prepare
   exporting.onclose=()=>{
     running?.abort()
     generation++
