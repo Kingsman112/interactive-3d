@@ -9,12 +9,13 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 ## Try the studio
 
 - The studio and gallery start with [Jelly](https://kingsman112.github.io/interactive-3d/#jelly). Press **1** to select Jelly or **Reset** to restore its default raspberry square. Choose **Square** or [Drop](https://kingsman112.github.io/interactive-3d/#jelly-drop) in Parameters. Press and release the gel to see it spread and spring back on the floor. Adjust Height, Bubbles and Density, choose a color, or use Effects to change the top and base colors. Elasticity and Roughness are in Advanced settings. Use **Effects → Material → Jelly** to give another form the same wet finish.
+- Open [Glacier](https://kingsman112.github.io/interactive-3d/#glacier) and choose **Start melting** in Parameters. Pause at any point or drag **Melt** to set the stage. At 100% only the puddle remains. Choose **Refreeze** to start over. Change **Frost**, **Fractures** and the color to tune the ice. The cube resists pressure and only melts on request. Shared designs and presets remember the stage to the nearest percent. Animation exports hold the chosen stage for a seamless loop. Use **Effects → Material → Melting ice** for a frozen finish on other forms.
 - Use **Pause** below the sculpture or press **Space** to stop automatic breathing and rotation in the studio. Soft surfaces still respond to touch. For a stable Jelly that spins, set **Effects → Advanced settings → Elasticity** to **0%** and keep playback and Auto-rotate on.
 - Press **2** for [Fold](https://kingsman112.github.io/interactive-3d/#fold) and select **Engrave** to personalize the marble. Press **3** for [Crown](https://kingsman112.github.io/interactive-3d/#crown) or **4** for [Mercury](https://kingsman112.github.io/interactive-3d/#mercury). Press and release the chrome to send a ripple across its surface.
 - The other shortcuts are **5** for Dew, **6** for Crystal, **7** for [Rose](https://kingsman112.github.io/interactive-3d/#rose), **8** for Coin, **9** for Hourglass and **0** for [Ember](https://kingsman112.github.io/interactive-3d/#ember).
 - In the [gallery](https://kingsman112.github.io/interactive-3d/gallery.html), choose **Featured** for the studio order or sort by release, name or material. The gallery URL keeps your sort choice. Community entries have separate voting and date controls.
 - [Helix](https://kingsman112.github.io/interactive-3d/#afterglow) is the one tile sample. Old Ripple, Orbit, Spindle and Wave links and presets still open. The arrows, Shuffle and daily remixes use the current collection.
-- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes eighteen finishes, four lighting setups and Manual, Orbit, Dolly, Crane, Cinema, Flyby and Glide camera paths.
+- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes nineteen finishes, four lighting setups and Manual, Orbit, Dolly, Crane, Cinema, Flyby and Glide camera paths.
 - Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
 - Drag Crown to turn the gemstone. It keeps its cut under every finish. Diamond, Sapphire, Glass, Porcelain and solid metal finishes also resist pressure. Fold in marble and Mercury in liquid chrome retain their touch response. Your Elasticity setting returns when you switch back.
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
@@ -113,7 +114,7 @@ Or pick a design to edit now.
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Press **[** or **]** to switch between all eighteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
+- Press **[** or **]** to switch between all nineteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -136,6 +137,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 
 ## How it works
 
+- `src/ice.ts` shapes Glacier and shades its refracted light, internal fractures, surface frost and meltwater. Glacier uses a v7 link to store melt, frost and fracture percentages around the v3 settings.
 - `src/jelly.ts` models the grounded jelly, including pressure response, refraction, trapped air and colored light on the floor. Jelly designs store shape, height, bubble amount and density in a v6 link around the existing design settings.
 - `src/keepsakes.ts` builds Crystal, Coin, Ink and Hourglass. `src/presentation.ts` coordinates the gift box and live wallpaper. `src/room.ts` handles desk placement and camera cleanup.
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
@@ -151,7 +153,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 - `src/objects.ts` constructs lettering from local Manrope outlines, and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
 - `src/encode.ts` samples a complete cycle at fixed timestamps, encodes locally with WebCodecs or gifenc and packages video via mp4-muxer or webm-muxer.
 - `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
-- `gallery.html` links directly to twenty designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+- `gallery.html` links directly to twenty-two designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
 
 ## Bundled depth assets
 

@@ -10,7 +10,7 @@ const cards=[...grid.matchAll(/<a href="\.\/#(\w+)" data-release="(\d+)">[\s\S]*
 
 test('All gallery cards have sort keys and every ordering retains the original links',()=>{
   assert.equal(cards.length,grid.match(/<a /g).length)
-  assert.equal(new Set(cards.map(c=>c.slug)).size,21)
+  assert.equal(new Set(cards.map(c=>c.slug)).size,22)
   const original=structuredClone(cards)
   for(const sort of ['newest','az','za','material','featured']){
     const ordered=orderDesigns(cards,sort)
@@ -23,7 +23,7 @@ test('All gallery cards have sort keys and every ordering retains the original l
 
 test('Newest uses release groups, while name and material follow visible labels',()=>{
   const newest=orderDesigns(cards,'newest')
-  assert.deepEqual(newest.slice(0,5).map(c=>c.name),['Jelly','Crystal','Coin','Hourglass','Ink'])
+  assert.deepEqual(newest.slice(0,6).map(c=>c.name),['Glacier','Jelly','Crystal','Coin','Hourglass','Ink'])
   assert.equal(newest.at(-1).name,'Afterglow')
   const names=cards.map(c=>c.name).sort()
   assert.deepEqual(orderDesigns(cards,'az').map(c=>c.name),names)

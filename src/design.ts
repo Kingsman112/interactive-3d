@@ -17,12 +17,13 @@ export const liquids = [
   {name:'Coin',material:4,finish:5,rig:0,camera:1,yaw:-.35,pitch:.05,phase:.12},
   {name:'Ink',material:6,finish:6,rig:2,camera:2,yaw:-.12,pitch:.04,phase:.12},
   {name:'Hourglass',material:4,finish:5,rig:0,camera:4,yaw:-.42,pitch:.13,phase:1.12},
-  {name:'Jelly',material:17,finish:0,rig:0,camera:0,yaw:-.53,pitch:.39,phase:.23}
+  {name:'Jelly',material:17,finish:0,rig:0,camera:0,yaw:-.53,pitch:.39,phase:.23},
+  {name:'Glacier',material:18,finish:0,rig:0,camera:0,yaw:-.67,pitch:.35,phase:.4}
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
 // Keep saved form IDs stable. Only these models appear in the picker and remixes.
 export const collection=['Jelly','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass','Ember',
-  'Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'].map(name=>forms.indexOf(name))
+  'Glacier','Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'].map(name=>forms.indexOf(name))
 export function adjacent(form:number,step:1|-1){
   const i=collection.indexOf(form)
   if(i<0)return collection[step===1 ? 0 : collection.length-1]
@@ -49,7 +50,7 @@ export const finishes = [
   ['Bloom', '#ffa599', '#7221c5'], ['Dusk', '#bcbcff', '#242568'],
   ['Citrus', '#ebfa69', '#087c62']
 ]
-export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble','Sapphire','Velvet','Magma','Jelly']
+export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid chrome','Rose gold','Titanium','Porcelain','Iridescent','Amber','Pearl','Marble','Sapphire','Velvet','Magma','Jelly','Melting ice']
 export const jellyFinishes=[
   ['Raspberry','#ff3854','#c30638'],['Apricot','#ff9742','#fa3821'],
   ['Honey','#ffdf61','#fb8913'],['Lime','#d8ff55','#56c82d'],
@@ -59,12 +60,21 @@ export const jellyFinishes=[
 ]
 export const jellyDefaults=()=>({shape:1,height:100,bubbles:55,density:58})
 export const isJelly=(s:State)=>!s.name && forms[s.form]==='Jelly'
-export const swatches=(s:State,photo=false)=>!photo && isJelly(s)?jellyFinishes:finishes
+export const iceFinishes=[
+  ['Arctic','#f0faff','#94cfef'],['Clear','#ffffff','#e5edf1'],
+  ['Lagoon ice','#cafcf3','#48b9bb'],['Cobalt ice','#bddfff','#3764ba'],
+  ['Midnight','#95abc7','#254166'],['Lavender','#f3eaff','#a59cde'],
+  ['Rosé','#fff3ec','#e796a4'],['Citrus ice','#fff6cf','#fdab54'],
+  ['Mint ice','#c7ffef','#64c293'],['Smoke','#ecece7','#787b82']
+]
+export const iceDefaults=()=>({melt:24,frost:26,fractures:82})
+export const isGlacier=(s:State)=>!s.name && forms[s.form]==='Glacier'
+export const swatches=(s:State,photo=false)=>photo?finishes:isGlacier(s)?iceFinishes:isJelly(s)?jellyFinishes:finishes
 // Keep the saved elasticity setting for when the user returns to a soft finish.
 // Crown keeps its cut with any coating. A 3D name can share its underlying form ID.
-const rigidFinishes=new Set(['Diamond','Sapphire','Glass','Porcelain','Titanium','Chrome','Gold','Rose gold'])
+const rigidFinishes=new Set(['Melting ice','Diamond','Sapphire','Glass','Porcelain','Titanium','Chrome','Gold','Rose gold'])
 export function rigidSurface(s:State){
-  return (!s.name && ['Crown','Coin','Hourglass','Crystal'].includes(forms[s.form])) || rigidFinishes.has(materials[s.material])
+  return (!s.name && ['Crown','Coin','Hourglass','Crystal','Glacier'].includes(forms[s.form])) || rigidFinishes.has(materials[s.material])
 }
 export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
 export const cameras=['Manual','Orbit','Dolly','Crane','Cinema','Flyby','Glide']
@@ -99,7 +109,7 @@ export const isFold=(s:State)=>!s.name && liquidFor(s.form)?.name==='Fold'
 export const inscribed=(s:State)=>isFold(s) && !!(s.fold.inscription || s.fold.caption || s.fold.signature || s.fold.gem || s.fold.back)
 export const facingFront=(s:State)=>inscribed(s) && !s.fold.repeat
 export const defaults = () => ({
-  fold:foldDefaults(), jelly:jellyDefaults(), label:"", date:"",
+  fold:foldDefaults(), jelly:jellyDefaults(), ice:iceDefaults(), label:"", date:"",
   rig:0, camera:0, travel:65, elastic:75, gloss:100, exposure:100,
   form: 0, layers: 32, twist: 210, spacing: 12, speed: 1, auto: true, playing: true,
   name: "", dark: false, material: 0, sky: 0, colors: "",
@@ -163,6 +173,10 @@ const angle = (value: number) => Number((value % (Math.PI * 2)).toFixed(5))
 export function encode(s:State){
   const core=encodeCore(s)
   if(s.name)return core
+  if(isGlacier(s)){
+    const {melt,frost,fractures}=s.ice
+    return '#v7/'+[Math.round(melt),frost,fractures,core.slice(1)].join('/')
+  }
   if(isJelly(s)){
     const {shape,height,bubbles,density}=s.jelly
     return '#v6/'+[shape,height,bubbles,density,core.slice(1)].join('/')
@@ -225,6 +239,14 @@ export function loopPose(s: State, fraction: number, relief=false) {
 }
 
 export function decode(hash: string): State | null {
+  if(hash.startsWith('#v7/') && hash.length<550){
+    const a=hash.split('/')
+    if(a[4]!=='v3' || !a.slice(1,4).every(v=>/^\d{1,3}$/.test(v) && +v<=100))return null
+    const s=decode('#'+a.slice(4).join('/'))
+    if(!s || !isGlacier(s))return null
+    const [melt,frost,fractures]=a.slice(1,4).map(Number)
+    return {...s,ice:{melt,frost,fractures}}
+  }
   if(hash.startsWith('#v6/') && hash.length<550){
     const a=hash.split('/')
     if(a[5]!=='v3' || !a.slice(1,5).every(v=>/^\d{1,3}$/.test(v)))return null
@@ -295,6 +317,7 @@ export function decode(hash: string): State | null {
       return validName(name) ? {...s,dark:!!+dark,material:+material,sky:+sky,colors,name} : null
     }catch{return null}
   }
+  if (hash === '#ice' || hash === '#melting-ice')return decode('#glacier')
   if (hash === '#daily') return daily()
   if (hash === '#jelly-drop') {
     const drop=decode('#jelly')!

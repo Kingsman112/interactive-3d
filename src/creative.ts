@@ -1,4 +1,4 @@
-import { cameras, qualities, lightingNames, isJelly, decode, rigidSurface, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
+import { cameras, qualities, lightingNames, isGlacier, isJelly, decode, rigidSurface, foldDefaults, identity, materials, palette, skies, validName, type State } from './design'
 import { relief } from './photo'
 import { supportsName } from './objects'
 import { icon } from './icons'
@@ -78,6 +78,14 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       if(mode==='type')input('letters').focus()
     }
   }
+  el('open-ice').onclick=()=>{
+    const ice=decode('#glacier')!
+    ice.dark=s.dark
+    ice.playing=s.playing
+    ice.colors=s.colors
+    dialog('effects').close()
+    load(ice)
+  }
   el('open-jelly').onclick=()=>{
     const jelly=decode('#jelly')!
     jelly.colors=palette(s,view.hasPhoto()).map(v=>v.slice(1)).join('')
@@ -133,6 +141,7 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
     camera.value=String(s.camera)
     material.options[0].textContent=view.hasPhoto()?'Original':'Satin'
     material.value=String(s.material)
+    el('open-ice').hidden=materials[s.material]!=='Melting ice'||(isGlacier(s)&&!view.hasPhoto())
     el('open-jelly').hidden=materials[s.material]!=='Jelly'||(isJelly(s)&&!view.hasPhoto())
     sky.value=String(s.sky)
     document.body.classList.toggle('night',s.dark)

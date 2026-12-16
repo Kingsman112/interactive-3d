@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {engravingShader, type engraving} from './engraving'
+import {iceVertex,iceFragment} from './ice'
 import {gelVertex,gelFragment} from './jelly'
 import {studies} from './materials'
 import {maxPlanes} from './sculptures'
@@ -21,8 +22,11 @@ float pressure(vec3 q){
 }
 ${liquidShader}
 ${gelVertex}
+${iceVertex}
+const float GLACIER=${code('Glacier')}.;
 const float JELLY=${code('Jelly')}.;
 vec3 surface(vec3 p){
+  if(orb==GLACIER)return (modelMatrix*vec4(icePosition(p),1.)).xyz;
   if(orb==JELLY)return (modelMatrix*vec4(gelPosition(p),1.)).xyz;
   // Preserve the facet planes used for refraction, even with liquid chrome.
   if(orb==CROWN)return (modelMatrix*vec4(p,1.)).xyz;
@@ -80,7 +84,8 @@ void main(){
     vec3 d=normalize(normal);
     vec3 u=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));
     vec3 v=cross(d,u);
-    if(orb==JELLY)layer=clamp(gelPosition(p).y/gelBody.y,0.,1.);
+    if(orb==GLACIER)layer=clamp(icePosition(p).y/(2.*iceBlock.y),0.,1.);
+    else if(orb==JELLY)layer=clamp(gelPosition(p).y/gelBody.y,0.,1.);
     else if(orb!=MERCURY)layer=clamp(.5+p.y/4.,0.,1.);
     // Differentiate the deformed surface along its two tangents, including touch.
     n=normalize(cross(surface(p+u*.003)-point,surface(p+v*.003)-point));
@@ -108,6 +113,7 @@ float grain(vec3 p){
 }
 ${studies}
 ${gelFragment}
+${iceFragment}
 void main(){
   vec3 N=normalize(n), V=normalize(cameraPosition-point);
   if(orb==${code('Rose')}. && !gl_FrontFacing)N=-N;
@@ -220,7 +226,9 @@ void main(){
   float occlusion=mix(1.-.61*smoothstep(.4,.95,N.y),1.,cap);
   float shade=visibility(point,N);
   vec3 col;
-  if(style==17.){
+  if(style==18.){
+    col=frozenWater(N,V,accent,orb==${code('Glacier')}.);
+  }else if(style==17.){
     col=gelatin(N,V,accent,rough,orb==${code('Jelly')}.);
   }else if(style==1. || style==11.){
     col=transmit(N,V,accent,rough,style==11.,alpha);
@@ -252,7 +260,7 @@ void main(){
       col=col*nacre+studio(R,.41)*nacre*.16+pow(1.-nv,2.)*.115;
     }
   }
-  if(style>=11. && style!=17.)col*=mix(vec3(1.),accent+.45,.16);
+  if(style>=11. && style<17.)col*=mix(vec3(1.),accent+.45,.16);
   if(style==4. || style==5. || style==7. || style==8. || style==10.)
     col*=mix(vec3(1.),.45+accent,style==5.?.29:.19);
   if(orb==FOLD && layoutInfo.x>0.)engrave(col,alpha,N,V,dye);
@@ -262,6 +270,7 @@ void main(){
 
 export function coatings(rig:ReturnType<typeof lighting>,body:SoftBody,mark:ReturnType<typeof engraving>){
   const uniforms={...mark.uniforms,...rig.uniforms,paint:{value:new T.Color()},base:{value:new T.Color()},last:{value:1},
+    isolated:{value:0},iceBlock:{value:new T.Vector4()},iceFinish:{value:new T.Vector3()},
     gelBody:{value:new T.Vector4()},gelLean:{value:new T.Vector2()},gelDetails:{value:new T.Vector2()},
     style:{value:0},phase:{value:0},beat:{value:0},dark:{value:0},height:{value:1},bend:{value:0},
     elastic:{value:1},orb:{value:0},gloss:{value:1},cursor:{value:new T.Vector2()},

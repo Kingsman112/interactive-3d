@@ -8,9 +8,10 @@ import {lighting} from './lighting'
 import {SoftBody,cameraPath,chooseQuality} from './motion'
 import {placeXR} from './room'
 import {keepsakes} from './keepsakes'
+import {iceShape} from './ice'
 import {jellyFloor,jellyPose} from './jelly'
 import {liquidModels} from './liquids'
-import {isJelly,personalForm,palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
+import {isGlacier,isJelly,personalForm,palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
 export function studio(canvas:HTMLCanvasElement,s:State){
@@ -143,7 +144,9 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     updateEngraving()
     const look=special?undefined:liquidFor(s.form)
     const jelly=look?.name==='Jelly'
-    liquid.floor.visible=jelly && !transparent
+    const ice=look?.name==='Glacier'
+    const grounded=jelly||ice
+    liquid.floor.visible=ice || (jelly && !transparent)
     pieces.root.visible=!!look && personalForm(s.form)
     liquid.root.visible=!!look && !pieces.root.visible
     stack.visible=!special && !look
@@ -174,7 +177,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     surface.transparent=s.material===1
     surface.depthWrite=s.material!==1
     scene.background=transparent?null:background.set(s.dark?'#101117':'#f4f3ef')
-    shade.visible=!transparent && !s.dark && !jelly
+    shade.visible=!transparent && !s.dark && !grounded
     halo.visible=s.dark && !transparent
     halo.material.uniforms.tint.value.set(bottom).convertLinearToSRGB()
     halo.material.uniforms.power.value=(s.material===3?.35:.16)+.1*beat
@@ -198,7 +201,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     if(look && aspect<.91 && s.camera)span*=1.09
     camera.fov=2*Math.atan(span/26)*180/Math.PI
     const path=photo?.19:1
-    const elevation=jelly?Math.tan(clamp(pitch+boom*.42,.1,1.24)):boom*path
+    const elevation=grounded?Math.tan(clamp(pitch+boom*.42,.1,1.24)):boom*path
     camera.position.set(truck*path,elevation,1).normalize().multiplyScalar(13/dolly).add(center)
     camera.lookAt(center)
     if(jitterX||jitterY)camera.setViewOffset(w,h,jitterX,jitterY,w,h)
@@ -206,6 +209,12 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     camera.updateProjectionMatrix()
     if(pieces.root.visible)pieces.pose(s,phase,angle,pitch,pulse)
     else if(look){
+      if(ice){
+        const {x,y,z,rounding}=iceShape(s.material===18?s.ice.melt:0)
+        u.isolated.value=Number(transparent)
+        u.iceBlock.value.set(x,y,z,rounding)
+        u.iceFinish.value.set(s.ice.melt/100,s.ice.frost/100,s.ice.fractures/100)
+      }
       if(jelly){
         const force=body.positions[clamp(Math.round((body.y/5+.5)*31),0,31)]
         const {radius,height,leanX,leanZ}=jellyPose(s.jelly,phase,u.elastic.value,force,beat,angle,body.x)
@@ -251,9 +260,9 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     shade.position.set(-.16*rig.uniforms.light.value.x,foot,-10.25)
     // Quality changes the light pass, spatial sampling, reflection detail and pixel budget.
     const detail=immersive?0:Math.min(tier-1,2)
-    const gel=jelly && s.material===17
-    rig.update(s.rig,photo || gel?0:detail,special?6:size,jitterX*.37,jitterY*.37)
-    if(!photo && !gel && !pieces.root.visible)rig.shadows(renderer,scene,surfaces.depth)
+    const directLighting=(jelly && s.material===17)||(ice && s.material===18)
+    rig.update(s.rig,photo || directLighting?0:detail,special?6:size,jitterX*.37,jitterY*.37)
+    if(!photo && !directLighting && !pieces.root.visible)rig.shadows(renderer,scene,surfaces.depth)
     else rig.uniforms.detail.value=0
     renderer.render(scene,immersive?viewer:camera)
   }
@@ -267,7 +276,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
         if(last && s.playing)s.phase+=clamp((time-last)/1000,0,.05)*s.speed
         last=time
         render(canvas.width,canvas.height,false)
-      },()=>{immersive=false;resize();done()},!photo && isJelly(s)?-jellyFloor:undefined)
+      },()=>{immersive=false;resize();done()},!photo && (isJelly(s)||isGlacier(s))?-jellyFloor:undefined)
     },
     editFold(on:boolean){editingFold=on;dirty=true},
     quality(){return {choice:quality,auto}},

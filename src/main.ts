@@ -4,7 +4,7 @@ import {icon} from './icons'
 import {studio,clamp} from './scene'
 import {connectRoom} from './room'
 import {presentation} from './presentation'
-import {isJelly,swatches,today,forms,readShare,personalForm,inscribed,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {isGlacier,isJelly,swatches,today,forms,readShare,personalForm,inscribed,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {foldEditor} from './fold-editor'
 import {creative} from './creative'
@@ -50,7 +50,7 @@ function start(){
   const view=studio(canvas,state)
   count('studio')
   if(location.hash==='#daily')count('daily')
-  if(/^#v[123456]\//.test(location.hash) && decode(location.hash))count('shared')
+  if(/^#v[1234567]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
   const audio=connectSound(state,()=>{state.playing=true;sync()})
   view.setAudio(audio.sample)
@@ -96,7 +96,45 @@ function start(){
     button.onclick=()=>{state.jelly.shape=shape;sync()}
     updates.push(()=>button.setAttribute('aria-pressed',String(state.jelly.shape===shape)))
   }
-  function slider(key:'layers'|'twist'|'spacing'|'speed'|'height'|'density'|'bubbles',label:string,min:number,max:number,step:number,unit:string){
+  const icePanel=get('#ice-settings')
+  const thaw=get<HTMLButtonElement>('#thaw')
+  let melting=false,lastMelt=0,meltFrame=0
+  function advanceMelt(now:number){
+    if(!melting)return
+    if(document.hidden || document.querySelector('dialog[open]') || !state.playing ||
+      !isGlacier(state) || view.hasPhoto() || state.material!==defaultMaterial(state.form)){
+      melting=false
+      sync()
+      return
+    }
+    state.ice.melt=Math.min(100,state.ice.melt+clamp(now-lastMelt,0,500)/250*state.speed)
+    lastMelt=now
+    if(state.ice.melt===100)melting=false
+    updateIce()
+    view.refresh()
+    if(melting)meltFrame=requestAnimationFrame(advanceMelt)
+  }
+  thaw.onclick=()=>{
+    if(state.ice.melt>=100)state.ice.melt=0
+    else{
+      melting=!melting
+      if(melting){
+        state.playing=true
+        lastMelt=performance.now()
+        cancelAnimationFrame(meltFrame)
+        meltFrame=requestAnimationFrame(advanceMelt)
+      }
+    }
+    sync()
+  }
+  const iceUpdates:Array<()=>void>=[]
+  function updateIce(){
+    thaw.textContent=state.ice.melt===100?'Refreeze':melting?'Pause melt':'Start melting'
+    iceUpdates.forEach(update=>update())
+  }
+  updates.push(updateIce)
+  function slider(key:'layers'|'twist'|'spacing'|'speed'|'height'|'density'|'bubbles'|'melt'|'frost'|'fractures',label:string,min:number,max:number,step:number,unit:string){
+    const ice=key==='melt'||key==='frost'||key==='fractures'
     const jelly=key==='height'||key==='density'||key==='bubbles'
     const wrap=document.createElement('label')
     wrap.innerHTML='<span class="label">'+label+'<output></output></span><input type="range">'
@@ -104,15 +142,19 @@ function start(){
     Object.assign(input,{min,max,step})
     input.setAttribute('aria-label',label)
     input.oninput=()=>{
-      if(jelly)state.jelly[key]=input.valueAsNumber
+      if(ice){
+        if(key==='melt')melting=false
+        state.ice[key]=input.valueAsNumber
+      }else if(jelly)state.jelly[key]=input.valueAsNumber
       else state[key]=input.valueAsNumber
       sync()
     }
-    const panel=jelly?jellyPanel:get(key==='speed'?'#motion':'#geometry')
+    const panel=ice?icePanel:jelly?jellyPanel:get(key==='speed'?'#motion':'#geometry')
     panel.append(wrap)
-    updates.push(()=>{
+    const refresh=ice?iceUpdates:updates
+    refresh.push(()=>{
       if(key==='density'||key==='bubbles')wrap.hidden=state.material!==defaultMaterial(state.form)
-      const current=jelly?state.jelly[key]:state[key]
+      const current=ice?Math.round(state.ice[key]):jelly?state.jelly[key]:state[key]
       input.value=String(current)
       input.style.setProperty('--value',(current-min)/(max-min)*100+'%')
       const value=current.toFixed(step<1?1:0)+unit
@@ -124,7 +166,12 @@ function start(){
   slider('height','Height',65,130,1,'%')
   slider('bubbles','Bubbles',0,100,1,'%')
   slider('density','Density',0,100,1,'%')
+  slider('melt','Melt',0,100,1,'%')
+  slider('frost','Frost',0,100,1,'%')
+  slider('fractures','Fractures',0,100,1,'%')
   function sync(){
+    icePanel.hidden=view.hasPhoto()||!isGlacier(state)||state.material!==defaultMaterial(state.form)
+    if(icePanel.hidden || !state.playing)melting=false
     updates.forEach(fn=>fn())
     effects()
     engraver.update()
@@ -208,6 +255,7 @@ function start(){
   get('#auto').onclick=()=>{state.auto=!state.auto;sync()}
   get('#play').onclick=()=>{state.playing=!state.playing;sync()}
   function load(next:State,keepPhoto=false){
+    melting=false
     if(engraver.open())engraver.close()
     if(!keepPhoto)view.clearPhoto()
     if(!supportsName(next.name))next.name=''
@@ -250,7 +298,7 @@ function start(){
     const photo=view.hasPhoto()
     state.yaw=photo?clamp(state.yaw+x*.38,-.44,.44):state.yaw+x
     const bound=photo?.32:1.5
-    state.pitch=!photo && isJelly(state)?clamp(state.pitch+y,.1,1.24):clamp(state.pitch+y*(photo?.38:1),-bound,bound)
+    state.pitch=!photo && (isJelly(state)||isGlacier(state))?clamp(state.pitch+y,.1,1.24):clamp(state.pitch+y*(photo?.38:1),-bound,bound)
     view.refresh()
   }
   const pointers=new Map<number,PointerEvent>()

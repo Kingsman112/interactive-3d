@@ -233,7 +233,7 @@ test('Stone-only settings round-trip, including maximum length Unicode lines',()
 test('The picker opens on Jelly, wraps in both directions and only offers one stack',()=>{
   assert.deepEqual(opening(),decode('#jelly'))
   assert.deepEqual(picker.map(id=>forms[id]),['Jelly','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass','Ember',
-    'Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'])
+    'Glacier','Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'])
   assert.deepEqual(picker.filter(id=>!liquidFor(id)),[0])
   let id=opening().form
   for(const [i,form] of picker.entries()){
@@ -269,7 +269,7 @@ test('Gallery mirrors the picker and includes one example for each new finish',(
   const designs=links.filter(slug=>slug!=='daily').map(slug=>decode('#'+slug))
   assert.equal(links[1],'jelly')
   assert.deepEqual(designs.filter(s=>!s.name).map(s=>s.form),picker)
-  for(const [slug,finish] of [['crown','Sapphire'],['rose','Velvet'],['ember','Magma'],['jelly','Jelly']]){
+  for(const [slug,finish] of [['crown','Sapphire'],['rose','Velvet'],['ember','Magma'],['jelly','Jelly'],['glacier','Melting ice']]){
     const s=decode('#'+slug)
     assert.equal(materials[s.material],finish)
     assert.equal(forms[s.form].toLowerCase(),slug)
@@ -295,7 +295,7 @@ test('Crown stays rigid under every coating, including high-elasticity saved lin
 test('Hard surfaces resist pressure while marble Fold, liquid chrome and velvet stay soft',()=>{
   const fold=decode('#fold')
   fold.fold.inscription='Ava'
-  for(const name of ['Diamond','Sapphire','Glass','Porcelain','Titanium','Gold','Rose gold','Chrome']){
+  for(const name of ['Melting ice','Diamond','Sapphire','Glass','Porcelain','Titanium','Gold','Rose gold','Chrome']){
     const material=materials.indexOf(name)
     assert.equal(rigidSurface({...fold,material}),true,name)
     assert.equal(rigidSurface({...decode('#mercury'),material}),true,name)

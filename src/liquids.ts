@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {brilliant,rose} from './sculptures'
+import {meltwater} from './ice'
 import {jellyFloor,floorFragment,floorVertex} from './jelly'
 import {liquids,rocks,type Liquid} from './design'
 
@@ -46,6 +47,11 @@ export function liquidModels(material:T.ShaderMaterial){
     uniforms:material.uniforms,vertexShader:floorVertex,fragmentShader:floorFragment,
     transparent:true,depthWrite:false
   }))
+  const jellySurface=floor.material
+  const iceSurface=new T.ShaderMaterial({
+    uniforms:material.uniforms,vertexShader:floorVertex,fragmentShader:meltwater,
+    transparent:true,depthWrite:false
+  })
   floor.rotation.x=-Math.PI/2
   floor.renderOrder=-1
   root.add(solid,floor)
@@ -77,8 +83,10 @@ export function liquidModels(material:T.ShaderMaterial){
       }else if(name==='Rose'){
         solid.geometry=petals??=rose()
       }else solid.geometry=sphere
-      if(drops)drops.visible=!solid.visible
-      if(name==='Jelly'){
+      if(drops)drops.visible=name==='Drift'
+      if(name==='Glacier' && material.uniforms.iceBlock.value.y===0)solid.visible=false
+      if(name==='Jelly'||name==='Glacier'){
+        floor.material=name==='Glacier'?iceSurface:jellySurface
         root.position.y=jellyFloor
         root.rotation.set(0,yaw,0)
         root.scale.setScalar(1)
@@ -92,7 +100,7 @@ export function liquidModels(material:T.ShaderMaterial){
       return code(name)
     },
     dispose(){
-      floor.geometry.dispose();floor.material.dispose()
+      floor.geometry.dispose();jellySurface.dispose();iceSurface.dispose()
       sphere.dispose();ring?.dispose();knot?.dispose();crown?.dispose();petals?.dispose()
       drops?.geometry.dispose();drops?.dispose()
     }
