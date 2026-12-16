@@ -168,10 +168,10 @@ void main(){
     N=bump(N,.0024*noise3(local*4.)+.0005*noise3(local*43.));
   }
   if(style==13.){
-    vec3 p=orb==FOLD?blockCoord*1.37:local;
+    vec3 p=orb==FOLD?blockCoord*1.37+pattern:local;
     float mineral=marble(p);
     float amount=orb==FOLD?blockShape.z:1.;
-    if(orb==FOLD && layoutInfo.x>0. && (layoutInfo.w>.5 || blockCoord.z>abs(blockCoord.x))){
+    if(orb==FOLD && layoutInfo.x>0. && (layoutInfo.w>.5 || blockCoord.z>abs(blockCoord.x) || (jewels.z>.5 && -blockCoord.z>abs(blockCoord.x)))){
       float band=abs(blockCoord.y-layoutInfo.y)/layoutInfo.x;
       amount*=mix(.32,1.,smoothstep(.24,.67,band));
     }
@@ -184,6 +184,16 @@ void main(){
     dye=mix(slab,vein,mix(1.-pow(1.-streak,1.82),streak*streak,bright));
     dye*=.9+.14*noise3(p*2.4)+.09*grit;
     rough=.205+.13*streak+.075*grit;
+    if(orb==FOLD && jewels.w>0.){
+      float line=mineral+.08*noise3(p*12.);
+      float seam=smoothstep(.67-.39*jewels.w,.78-.39*jewels.w,line);
+      seam*=smoothstep(.02,.24,blockShape.z)*smoothstep(.36,.97,amount/max(.01,blockShape.z));
+      float lip=smoothstep(.04,.22,seam)*(1.-smoothstep(.22,.88,seam));
+      dye=mix(dye,vec3(1.,.57,.115),seam)*(1.-lip*.55);
+      metal=seam;
+      rough=mix(rough,.163+.074*grit,seam);
+      N=bump(N,.004*seam);
+    }
     N=bump(N,.00028*grit+.00055*streak+.0016*noise3(p*5.));
   }
   if(style==14. || style==5.)rough=style==5.?.058:.079;
@@ -214,6 +224,7 @@ void main(){
   }else{
     vec3 F=fresnel(mix(vec3(.04),dye,metal),nv);
     vec3 reflected=studio(R,rough)*F*(1.-rough*rough*.44);
+    if(style==13.)reflected+=metal*dye*(.21+stripLight(R,rough));
     if(style==4. || style==7. || style==8.)reflected+=F*stripLight(R,rough);
     vec3 direct=lamp(V,N,light,power,dye,metal,rough)*(.15+.85*shade);
     vec3 fill=lamp(V,N,normalize(vec3(.92,.2,.4)),tint*.78,dye,metal,rough);

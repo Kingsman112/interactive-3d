@@ -1,5 +1,7 @@
+import {strike} from './chimes'
+import type {State} from './design'
 // The analyser never sends samples to a server. Only scalar levels enter the renderer.
-export function connectSound(onStart:()=>void) {
+export function connectSound(state:State,onStart:()=>void) {
   const player=document.querySelector<HTMLAudioElement>('#music')!
   const file=document.querySelector<HTMLInputElement>('#song')!
   const status=document.querySelector<HTMLOutputElement>('#listening')!
@@ -41,6 +43,19 @@ export function connectSound(onStart:()=>void) {
     await context.resume()
     return context
   }
+  const touch=document.querySelector<HTMLInputElement>('#touch-audio')!
+  const gain=document.querySelector<HTMLInputElement>('#tone-level')!
+  const test=document.querySelector<HTMLButtonElement>('#test-tone')!
+  let last=-200
+  async function tap(){
+    const now=performance.now()
+    if(!touch.checked||now-last<85)return
+    last=now
+    try{strike(await ready(),state,+gain.value/100)}
+    catch{touch.checked=false;status.textContent='Touch audio is unavailable in this browser.'}
+  }
+  touch.onchange=()=>{if(touch.checked)void tap()}
+  test.onclick=()=>{touch.checked=true;void tap()}
   file.onchange=async()=>{
     const track=file.files?.[0]
     if(!track)return
@@ -113,5 +128,5 @@ export function connectSound(onStart:()=>void) {
       return strength*(1-blend)+levels[0].energy*blend
     }
   }
-  return {sample,envelope,stop,dispose(){stop();playerNode?.disconnect();void context?.close()}}
+  return {tap,sample,envelope,stop,dispose(){stop();playerNode?.disconnect();void context?.close()}}
 }

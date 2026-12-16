@@ -1,5 +1,5 @@
 import {count} from "./activity"
-import {encode, forms, inscribed, type State} from './design'
+import {shareHash,validLine,forms,inscribed,type Delivery,type State} from './design'
 import type {studio} from './scene'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -23,21 +23,46 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     dialog.showModal()
   }
   sharing.onclose = () => view.suspend(false)
+  const to=el<HTMLInputElement>('gift-to'),from=el<HTMLInputElement>('gift-from')
+  const previewLink=el<HTMLAnchorElement>('preview-gift')
+  const modes=Array.from(sharing.querySelectorAll<HTMLButtonElement>('[data-mode]'))
+  let mode:Delivery='design',snapshot:State
+  function updateLink(){
+    const gift=mode==='gift'
+    modes.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)))
+    el('gift-fields').hidden=!gift
+    const link=new URL(location.pathname,location.origin)
+    link.hash=shareHash(snapshot,mode,to.value,from.value)
+    url.value=previewLink.href=link.href
+    previewLink.textContent=gift?'Preview gift':'Open live wallpaper'
+    previewLink.hidden=mode==='design'
+    const issue=new URL('https://github.com/Kingsman112/interactive-3d/issues/new')
+    issue.searchParams.set('title','[Forma] '+(state.name?'3D type':forms[state.form])+' remix')
+    issue.searchParams.set('body','My Forma design\n\n'+link.href+'\n\nVote with a thumbs up on this post.')
+    const submit=el<HTMLAnchorElement>('submit-work')
+    submit.href=issue.href
+    submit.hidden=mode!=='design'
+    const content=state.name||inscribed(state)||state.label||state.date
+    const privacy=content||gift?' Anyone with this link can read the text and reuse any signature.':''
+    el('share-note').textContent=(gift?'They open a velvet box to reveal your design.':mode==='live'?
+      'Use this URL in a browser wallpaper app. Press Esc to return to Forma.':
+      'Anyone with this link can remix it. Submitting to the gallery makes your design and GitHub name public.')+privacy
+    feedback.textContent=''
+  }
+  modes.forEach(btn=>btn.onclick=()=>{mode=btn.dataset.mode as Delivery;updateLink()})
+  for(const field of [to,from])field.oninput=()=>{
+    if(!validLine(field.value.trim()))field.value=''
+    updateLink()
+  }
   el('share').onclick = () => {
     if(view.hasPhoto()){
       el('export').click()
       el('export-title').textContent='Share photo as a file'
       return
     }
-    const link = new URL(location.pathname, location.origin)
-    link.hash = encode(view.snapshot())
-    url.value = link.href
-    const issue=new URL('https://github.com/Kingsman112/interactive-3d/issues/new')
-    issue.searchParams.set('title','[Forma] '+(state.name?'3D type':forms[state.form])+' remix')
-    issue.searchParams.set('body','My Forma design\n\n'+link.href+'\n\nVote with a thumbs up on this post.')
-    el<HTMLAnchorElement>('submit-work').href=issue.href
-    el('share-note').textContent=(state.name||inscribed(state)?'Your text is included in this link. ':'')+'Anyone with the link can remix it. Submitting to the gallery makes your design and GitHub name public.'
-    feedback.textContent = ''
+    snapshot=view.snapshot()
+    mode='design'
+    updateLink()
     native.hidden = !navigator.share
     open(sharing)
   }
@@ -54,7 +79,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   }
   native.onclick = async () => {
     try {
-      await navigator.share({title: 'Forma', text: 'Remix my design in Forma', url: url.value})
+      await navigator.share({title: 'Forma', text: mode==='gift'?'A gift for you':mode==='live'?'My live wallpaper':'Remix my design in Forma', url: url.value})
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) feedback.textContent = 'Use Copy link to share this design.'
     }
@@ -90,12 +115,13 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     video.hidden=true
     video.removeAttribute('src')
     preview.removeAttribute('src')
+    if(save.href && save.href!==blobURL)URL.revokeObjectURL(save.href)
     if(blobURL)URL.revokeObjectURL(blobURL)
     blobURL=''
     save.removeAttribute('href')
     save.hidden=true
   }
-  function display(blob:Blob,ext:string){
+  function display(blob:Blob,ext:string,file?:Blob){
     release()
     blobURL=URL.createObjectURL(blob)
     if(blob.type.startsWith('video')){
@@ -103,7 +129,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
       video.hidden=false
       video.controls=true
     }else preview.src=blobURL
-    save.href=blobURL
+    save.href=file?URL.createObjectURL(file):blobURL
     save.download='Forma-'+(view.hasPhoto()?'Photo':state.name?'Name':forms[state.form])+'-'+format.value+'.'+ext
     save.hidden=false
     render.hidden=true
@@ -144,6 +170,9 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     sizes.forEach((label,i)=>{if(label)format.add(new Option(label,Object.keys(formats)[i]))})
     format.value=prev && (prev!=='view'||still())?prev:still()?'view':'square'
     for(const id of ['quality','duration','motion-note'])el(id).hidden=still()
+    el('wall-note').hidden=kind.value!=='wallpaper'
+    el('motion-note').hidden=still()||kind.value==='wallpaper'
+    if(kind.value==='wallpaper' && !['phone','desktop'].includes(prev))format.value=matchMedia('(orientation:portrait)').matches?'phone':'desktop'
     resolution.replaceChildren()
     for(const size of kind.value==='gif'?[288,432,576]:[360,720,1080]){
       resolution.add(new Option(size+' px short side',String(size)))
@@ -177,11 +206,20 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
       const {encodeLoop}=await import('./encode')
       ctrl.signal.throwIfAborted()
       const volume=audio.envelope(seconds)
+      const wallpaper=kind.value==='wallpaper'
       const blob=await view.movie(width,height,frame=>encodeLoop({
-        kind:kind.value,width,height,frame,seconds,signal:ctrl.signal,volume,
+        kind:wallpaper?'webm':kind.value,width,height,frame,seconds,signal:ctrl.signal,volume,
         update:value=>{bar.value=value;progress.textContent='Rendering '+value+'%'}
       }))
-      if(current===generation)display(blob,kind.value)
+      if(wallpaper){
+        const data=await new Promise<string>((resolve,reject)=>{
+          const reader=new FileReader()
+          reader.onload=()=>resolve(String(reader.result));reader.onerror=reject
+          reader.readAsDataURL(blob)
+        })
+        const file=new Blob(['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma · Live wallpaper</title><style>body{margin:0;background:#101117}video{display:block;width:100vw;height:100vh;object-fit:cover}</style><video muted loop autoplay playsinline src="',data,'"></video></html>'],{type:'text/html'})
+        if(current===generation&&!ctrl.signal.aborted)display(blob,'html',file)
+      }else if(current===generation)display(blob,kind.value)
     }catch(e){
       if(current===generation)progress.textContent=ctrl.signal.aborted?'Render cancelled':e instanceof Error?e.message:'Try a smaller resolution.'
     }finally{lock(false);running=undefined}

@@ -48,6 +48,9 @@ export function cameraPath(mode:number,phase:number,amount:number){
     case 1:return [x*.56*a,Math.sin(t*2)*.13*a,1+.065*a*y]
     case 2:return [x*.12*a,.08*y*a,1+.19*a*y]
     case 3:return [x*.34*a,y*.32*a,1+.09*a*Math.sin(2*t)]
+    case 4:return [.43*a*x,.17*a*Math.cos(t*2),1+.18*a*Math.sin(t-.48)]
+    case 5:return [.89*a*x,.21*a*Math.sin(t*2+.3),1+.28*a*Math.cos(2*t)]
+    case 6:return [.27*a*Math.sin(t*2),.43*a*y,1+.15*a*x]
     default:return [0,0,1]
   }
 }

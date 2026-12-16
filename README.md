@@ -11,22 +11,41 @@ Make a moving sculpture, [animate a name](https://kingsman112.github.io/interact
 - The studio and gallery start with [Fold](https://kingsman112.github.io/interactive-3d/#fold). Press **1** to reach it or **Reset** to return to the original white marble. Select **Engrave** to personalize the stone.
 - Press **2** for [Crown](https://kingsman112.github.io/interactive-3d/#crown), **3** for [Rose](https://kingsman112.github.io/interactive-3d/#rose) or **4** for [Ember](https://kingsman112.github.io/interactive-3d/#ember). Try Sapphire, Velvet and Magma on other shapes in **Effects → Material**.
 - [Helix](https://kingsman112.github.io/interactive-3d/#afterglow) is the one tile sample. Old Ripple, Orbit, Spindle and Wave links and presets still open. The arrows, Shuffle and daily remixes use the current collection.
-- Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **5**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
-- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes seventeen finishes, four lighting setups and Manual, Orbit, Dolly and Crane camera paths.
+- Open [Mercury](https://kingsman112.github.io/interactive-3d/#mercury) or press **9**. Move the cursor over the chrome or press and release to send a ripple across the surface. Drag to rotate.
+- Open [Gold](https://kingsman112.github.io/interactive-3d/#gold) or [Diamond](https://kingsman112.github.io/interactive-3d/#diamond), then choose **3D name** to replace the text. **Effects** includes seventeen finishes, four lighting setups and Manual, Orbit, Dolly, Crane, Cinema, Flyby and Glide camera paths.
 - Choose **Photo** to estimate depth from one picture. Use **Depth** to control relief and **Parallax** to set the automatic tilt range. Smaller tilts help around fine details like hair and branches. A single view cannot recover hidden surfaces or absolute distances.
 - Drag Crown to turn the gemstone. It keeps its cut under every finish. Diamond, Sapphire, Glass, Porcelain and solid metal finishes also resist pressure. Fold in marble and Mercury in liquid chrome retain their touch response. Your Elasticity setting returns when you switch back.
 - Open **Effects → Advanced settings** to adjust exposure, surface roughness, elasticity and camera travel where applicable. **Presets** saves named settings in the current browser. Photo presets store adjustments only. To reuse one, open a photo and then load the preset.
 - Use **Export → Lock screen** to see a phone frame, clock and date. The overlay appears only in the preview.
+
+### Make a personalized object
+
+Select **Edit text** on any of the four new models. Each model keeps its own text while you move through the collection. Presets and links save the current design.
+
+| Form | Personalization |
+| --- | --- |
+| [Crystal](https://kingsman112.github.io/interactive-3d/#crystal) | Suspend a name inside a reflective glass sphere. |
+| [Coin](https://kingsman112.github.io/interactive-3d/#coin) | Mint initials and a date on a reeded gold coin. |
+| [Ink](https://kingsman112.github.io/interactive-3d/#ink) | Let droplets gather into a word. Press to scatter them. |
+| [Hourglass](https://kingsman112.github.io/interactive-3d/#hourglass) | Engrave the base beneath two glass bulbs filled with moving gold sand. |
 
 ### Engrave a name on Fold
 
 Open [Fold](https://kingsman112.github.io/interactive-3d/#fold) and select **Engrave**. Type a name, initials or a message. Add a second line for a date or dedication. Each line fits up to 24 characters and scales to the face. Shorter lines stay larger. Glyph coverage depends on the chosen font and device.
 
 - **Lettering** offers four typefaces, inlaid, carved and raised styles, and optional diamonds or a fine frame. Choose gold, rose gold, platinum, onyx, stone or custom enamel for inlaid and raised lettering.
+- **Details** sets a diamond, ruby, emerald or sapphire in a gold bezel. Choose a solitaire, pair or four corners. Use **Draw a signature** to add a hand-drawn mark. Undo removes a stroke. Clear and apply to remove the drawing. A hidden message occupies the back face, overriding repeated lettering on just that face.
 - **Placement** adjusts size, height, spacing and bevel depth. With Auto-rotate on, **Front face** gently rocks the inscription toward you. **Four sides** repeats the design around a full turn. Drag the stone to inspect it and use **Front view** to return.
-- **Stone** offers six marbles, custom base and vein colors, vein contrast, twist and corner sharpness. Picking a marble restores Marble if you tried a different material in Effects.
+- **Stone** offers six marbles, custom base and vein colors, vein contrast, twist and corner sharpness. Picking a marble restores Marble if you tried a different material in Effects. Increase **Kintsugi gold** to fill the seams, and use **New pattern** or enter a pattern number from 0 to 9999 to reproduce specific veins.
 
 Select **Done**, then use Presets, Share or Export as usual. Both lines are included in shared links and saved designs. **Clear text** removes both lines. The separate **3D name** tool creates freestanding letters.
+
+### Give a design or make a wallpaper
+
+- Choose **Share → Gift**, enter the recipient and sender names and select **Preview gift**. Copy the link when ready. The recipient opens a hinged velvet box, can replay the reveal and can turn Fold over to read a back inscription. Anyone with the link can read the text and reproduce the signature. Keep personal drawings out of the public gallery.
+- **Share → Wallpaper** creates a full-screen, continuously animated WebGL link for a browser wallpaper player. Press Esc to return to the studio. **Export → Live wallpaper** creates an offline HTML file with an embedded, muted WebM loop. Use a browser or compatible wallpaper player. OS support varies and Forma does not change system settings.
+- **Effects → Camera** includes Cinema, Flyby and Glide. Adjust Camera travel in Advanced settings. **Sound → Material sounds on touch** synthesizes a different response for each material locally. Use Preview to try it. Exports are silent.
+- **Effects → View in AR** uses WebXR hit testing on supported phones over HTTPS. Point at a desk, tap to place the object, then adjust size and rotation. On other browsers, choose Camera preview and drag the overlay into place manually. This mode does not track the surface. Exit to release the camera.
 
 ### Material studies
 
@@ -90,7 +109,7 @@ Or pick a design to edit now.
 ## Controls
 
 - Drag or use arrow keys to orbit. Scroll, pinch or press + and − to zoom.
-- Press **[** or **]** to switch between all thirteen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
+- Press **[** or **]** to switch between all seventeen forms. Keys 1–9 and 0 select the first ten. Space toggles playback outside focused buttons.
 - R restores defaults. F toggles fullscreen or a distraction-free view.
 - Reduced-motion preferences start the scene paused.
 
@@ -113,6 +132,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 
 ## How it works
 
+- `src/keepsakes.ts` builds Crystal, Coin, Ink and Hourglass. `src/presentation.ts` coordinates the gift box and live wallpaper. `src/room.ts` handles desk placement and camera cleanup.
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
 - `src/lighting.ts` and `src/finish.ts` combine GGX highlights, Fresnel reflections and filtered shadows. Photo mode combines jittered light and camera samples.
 - `src/textures.ts` loads a 96 KiB studio lighting map and generates seamless 3D grain. The light map uses [Studio Small 08](https://polyhaven.com/a/studio_small_08) by Sergej Majboroda, CC0. To rebuild `src/studio.bin`, download the 1K HDR and run `node scripts/prefilter.mjs path/to/studio_small_08_1k.hdr`. Each mip stores the light intensity for a different surface roughness. The renderer tints the light for the selected rig.
@@ -126,7 +146,7 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 - `src/objects.ts` constructs lettering from local Manrope outlines, and a seeded particle field. Regenerate `src/outline.json` with `python scripts/typeface.py` using fonttools and brotli.
 - `src/encode.ts` samples a complete cycle at fixed timestamps, encodes locally with WebCodecs or gifenc and packages video via mp4-muxer or webm-muxer.
 - `src/output.ts` handles clipboard and device sharing, PNG previews and downloads. The renderer briefly switches resolution for wallpapers.
-- `gallery.html` links directly to sixteen designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
+- `gallery.html` links directly to twenty designs. Each thumbnail and the promotional clip came from the studio renderer. The clip only downloads when requested.
 
 ## Bundled depth assets
 

@@ -6,8 +6,10 @@ import {engraving} from './engraving'
 import {coatings} from './finish'
 import {lighting} from './lighting'
 import {SoftBody,cameraPath,chooseQuality} from './motion'
+import {placeXR} from './room'
+import {keepsakes} from './keepsakes'
 import {liquidModels} from './liquids'
-import {palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
+import {personalForm,palette,loopPose,liquidFor,rocks,facingFront,rigidSurface,type State} from './design'
 export const clamp = T.MathUtils.clamp
 
 export function studio(canvas:HTMLCanvasElement,s:State){
@@ -15,6 +17,10 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   if(!gl) throw Error('WebGL 2 is unavailable. Enable graphics acceleration and reload.')
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
   const scene=new T.Scene()
+  const objects=new T.Group()
+  const viewer=new T.PerspectiveCamera(52,1,.015,100)
+  let immersive=false,cameraFeed=false,orientation=0
+  scene.add(objects)
   const background=new T.Color()
   const halo = new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{tint:{value:new T.Color()},power:{value:0}},
@@ -36,7 +42,8 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   const mark=engraving()
   const surfaces=coatings(rig,body,mark)
   const liquid=liquidModels(surfaces.standard)
-  scene.add(liquid.root)
+  const pieces=keepsakes(surfaces.standard.uniforms)
+  objects.add(liquid.root,pieces.root)
   let quality=0, tier=1, held=false
   const initial=chooseQuality(0,matchMedia('(pointer:coarse)').matches,navigator.hardwareConcurrency||4,
     (navigator as Navigator & {deviceMemory?:number}).deviceMemory??6)
@@ -68,11 +75,11 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     text=isPhoto?'':s.name
   }
   feature.layers.enable(1)
-  scene.add(feature)
+  objects.add(feature)
   const stack=new T.InstancedMesh(geometry,material,60)
   stack.frustumCulled=false
   stack.layers.enable(1)
-  scene.add(stack)
+  objects.add(stack)
   const part=new T.Object3D()
   const shade=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
     transparent:true,depthWrite:false,
@@ -85,7 +92,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   let exporting=false,editingFold=false
   let level=()=>0
   function resize(){
-    if(exporting)return
+    if(exporting||immersive)return
     tier=quality||auto
     const limit=tier===1?950000:tier===2?2300000:5000000
     const cap=Math.sqrt(limit/Math.max(1,canvas.clientWidth*canvas.clientHeight))
@@ -100,7 +107,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     frame=requestAnimationFrame(draw)
     const dt=clamp((now-previous)/1000,0,.05)
     previous=now
-    if(exporting || (suspended && !dirty))return
+    if(immersive || exporting || (suspended && !dirty))return
     if(!suspended && body.active){body.advance(dt,held);dirty=true}
     if(s.playing && !suspended){
       // Account for thermal throttling and low-power GPUs after initialization.
@@ -128,12 +135,14 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   }
   function render(w:number,h:number,poster:boolean,phase=s.phase,angle=yaw,beat=level(),transparent=false,jitterX=0,jitterY=0){
     if(!w||!h)return
+    if(immersive || cameraFeed){transparent=true;angle+=orientation}
     if(s.name && s.name!==text && supportsName(s.name)) install(lettering(s.name))
     const special=photo || !!(s.name && text===s.name)
     feature.visible=special
     updateEngraving()
     const look=special?undefined:liquidFor(s.form)
-    liquid.root.visible=!!look
+    pieces.root.visible=!!look && personalForm(s.form)
+    liquid.root.visible=!!look && !pieces.root.visible
     stack.visible=!special && !look
     const [top,bottom]=palette(s)
     const surface=photo ? photoFinish : material
@@ -191,7 +200,8 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     if(jitterX||jitterY)camera.setViewOffset(w,h,jitterX,jitterY,w,h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
-    if(look){
+    if(pieces.root.visible)pieces.pose(s,phase,angle,pitch,pulse)
+    else if(look){
       const sway=facingFront(s) && s.auto ? Math.sin(phase)*.16 : 0
       u.orb.value=liquid.pose(look,s.form,phase,angle+sway,pitch,pulse,s.auto,rigid)
     }
@@ -229,14 +239,24 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     shade.scale.set(s.name?7:5,.83,1)
     shade.position.set(-.16*rig.uniforms.light.value.x,foot,-10.25)
     // Quality changes the light pass, spatial sampling, reflection detail and pixel budget.
-    const detail=Math.min(tier-1,2)
+    const detail=immersive?0:Math.min(tier-1,2)
     rig.update(s.rig,photo?0:detail,special?6:size,jitterX*.37,jitterY*.37)
-    if(!photo)rig.shadows(renderer,scene,surfaces.depth)
+    if(!photo && !pieces.root.visible)rig.shadows(renderer,scene,surfaces.depth)
     else rig.uniforms.detail.value=0
-    renderer.render(scene,camera)
+    renderer.render(scene,immersive?viewer:camera)
   }
   draw(performance.now())
   return {
+    cameraOverlay(on:boolean,rotation=0){cameraFeed=on;orientation=rotation;dirty=true},
+    place(session:XRSession,overlay:HTMLElement,done:()=>void){
+      immersive=true
+      let last=0
+      return placeXR(renderer,scene,objects,session,overlay,time=>{
+        if(last && s.playing)s.phase+=clamp((time-last)/1000,0,.05)*s.speed
+        last=time
+        render(canvas.width,canvas.height,false)
+      },()=>{immersive=false;resize();done()})
+    },
     editFold(on:boolean){editingFold=on;dirty=true},
     quality(){return {choice:quality,auto}},
     setQuality(next:number){
@@ -245,7 +265,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
       resize()
     },
     interact(x:number,y:number,strength:number,press:boolean){
-      if(!s.elastic || photo || suspended || exporting || rigidSurface(s))return
+      if(!s.elastic || immersive || cameraFeed || photo || suspended || exporting || rigidSurface(s))return
       const w=canvas.clientWidth,h=canvas.clientHeight
       const px=(x-.5)*span*w/h,py=(.5-y)*span
       if(Math.abs(px)>2.8||Math.abs(py)>2.9){held=false;body.release();return}
@@ -344,7 +364,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     dispose(){
       cancelAnimationFrame(frame)
       observer.disconnect()
-      mark.dispose();rig.dispose();surfaces.depth.dispose();liquid.dispose()
+      mark.dispose();rig.dispose();surfaces.depth.dispose();liquid.dispose();pieces.dispose()
       stack.dispose();geometry.dispose();material.dispose()
       for(const mesh of [shade,stars,halo]){mesh.geometry.dispose();mesh.material.dispose()}
       feature.geometry.userData.texture?.dispose();feature.geometry.dispose();photoFinish.dispose();renderer.dispose()

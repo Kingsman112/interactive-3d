@@ -12,16 +12,23 @@ export const liquids = [
   {name:'Fold',  material:13,finish:4,rig:0,camera:1,yaw:-.55,pitch:.43,phase:.72},
   {name:'Crown', material:14,finish:1,rig:0,camera:3,yaw:.41,pitch:.37,phase:2.27},
   {name:'Rose',  material:15,finish:7,rig:0,camera:2,yaw:-.24,pitch:.32,phase:.93},
-  {name:'Ember', material:16,finish:0,rig:1,camera:1,yaw:.32,pitch:.28,phase:1.23}
+  {name:'Ember', material:16,finish:0,rig:1,camera:1,yaw:.32,pitch:.28,phase:1.23},
+  {name:'Crystal',material:1,finish:8,rig:0,camera:4,yaw:-.19,pitch:.08,phase:.3},
+  {name:'Coin',material:4,finish:5,rig:0,camera:1,yaw:-.35,pitch:.05,phase:.12},
+  {name:'Ink',material:6,finish:6,rig:2,camera:2,yaw:-.12,pitch:.04,phase:.12},
+  {name:'Hourglass',material:4,finish:5,rig:0,camera:4,yaw:-.42,pitch:.13,phase:1.12}
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
 // Keep saved form IDs stable. Only these models appear in the picker and remixes.
-export const collection=['Fold','Crown','Rose','Ember','Mercury','Halo','Lotus','Drift',
+export const collection=['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Halo','Lotus','Drift',
   'Knot','Ferro','Dew','Shell','Helix'].map(name=>forms.indexOf(name))
 export function adjacent(form:number,step:1|-1){
   const i=collection.indexOf(form)
   if(i<0)return collection[step===1 ? 0 : collection.length-1]
   return collection[(i+step+collection.length)%collection.length]
+}
+export function personalForm(form:number){
+  return ['Crystal','Coin','Ink','Hourglass'].includes(forms[form])
 }
 export function defaultMaterial(form:number){
   const look=liquidFor(form)
@@ -32,7 +39,7 @@ export const liquidFor=(form:number):Liquid|undefined=>liquids[form-stacks.lengt
 // Broad, front-facing forms rock through a smaller arc so their openings stay visible.
 export function rocks(form:number){
   const name=liquidFor(form)?.name
-  return name==='Halo'||name==='Lotus'||name==='Drift'||name==='Knot'||name==='Rose'
+  return personalForm(form)||name==='Halo'||name==='Lotus'||name==='Drift'||name==='Knot'||name==='Rose'
 }
 export const finishes = [
   ['Tangerine', '#fa6026'], ['Cobalt', '#426ceb'], ['Sage', '#829d80'],
@@ -46,10 +53,10 @@ export const materials=['Satin','Glass','Chrome','Neon','Gold','Diamond','Liquid
 // Crown keeps its cut with any coating. A 3D name can share its underlying form ID.
 const rigidFinishes=new Set(['Diamond','Sapphire','Glass','Porcelain','Titanium','Chrome','Gold','Rose gold'])
 export function rigidSurface(s:State){
-  return (!s.name && liquidFor(s.form)?.name==='Crown') || rigidFinishes.has(materials[s.material])
+  return (!s.name && ['Crown','Coin','Hourglass','Crystal'].includes(forms[s.form])) || rigidFinishes.has(materials[s.material])
 }
 export const lightingNames=['Softbox','Sunset','Moonlight','Backlight']
-export const cameras=['Manual','Orbit','Dolly','Crane']
+export const cameras=['Manual','Orbit','Dolly','Crane','Cinema','Flyby','Glide']
 export const qualities=['Auto','Performance','Balanced','Ultra','Photo']
 export const skies=['Studio','Stardust','Galaxy']
 // Numeric order and ranges are shared by the Fold editor and v4 links.
@@ -68,17 +75,20 @@ export const foldRanges={
   size:[35,100], elevation:[-45,45], tracking:[0,24], depth:[0,100], repeat:[0,1],
   veins:[0,150], curl:[0,125], edge:[3,12]
 } as const
+export const gemstones=['None','Diamond','Ruby','Emerald','Sapphire']
+export const settings=['Solitaire','Pair','Four corners']
 export const foldDefaults=()=>({
+  pattern:0, gold:0, gem:0, setting:0, signature:'', back:'',
   inscription:'', caption:'', font:0, metal:0, relief:0, ornament:1,
   size:92, elevation:0, tracking:3, depth:60, repeat:0,
   stone:marbles[0][1], vein:marbles[0][2], enamel:'#225cad', veins:100, curl:100, edge:5
 })
 export type Fold=ReturnType<typeof foldDefaults>
 export const isFold=(s:State)=>!s.name && liquidFor(s.form)?.name==='Fold'
-export const inscribed=(s:State)=>isFold(s) && !!(s.fold.inscription || s.fold.caption)
+export const inscribed=(s:State)=>isFold(s) && !!(s.fold.inscription || s.fold.caption || s.fold.signature || s.fold.gem || s.fold.back)
 export const facingFront=(s:State)=>inscribed(s) && !s.fold.repeat
 export const defaults = () => ({
-  fold:foldDefaults(),
+  fold:foldDefaults(), label:"", date:"",
   rig:0, camera:0, travel:65, elastic:75, gloss:100, exposure:100,
   form: 0, layers: 32, twist: 210, spacing: 12, speed: 1, auto: true, playing: true,
   name: "", dark: false, material: 0, sky: 0, colors: "",
@@ -137,7 +147,19 @@ export function validLine(line:string){
   return line.length<=24 && line===line.trim() && !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(line)
 }
 const angle = (value: number) => Number((value % (Math.PI * 2)).toFixed(5))
-export function encode(s: State) {
+// Keep the original v1–v4 payload intact. v5 only adds data relevant to
+// the current form, so switching models never shares a previous signature.
+export function encode(s:State){
+  const core=encodeCore(s)
+  if(s.name)return core
+  const f=isFold(s)?s.fold:foldDefaults()
+  const label=personalForm(s.form)?s.label:''
+  const date=forms[s.form]==='Coin'?s.date:''
+  if(!(f.pattern||f.gold||f.gem||f.setting||f.signature||f.back||label||date))return core
+  return '#v5/'+[f.pattern,f.gold,f.gem,f.setting,f.signature,encodeURIComponent(f.back),
+    encodeURIComponent(label),encodeURIComponent(date),core.slice(1)].join('/')
+}
+function encodeCore(s: State) {
   const base = '#v1/' + [s.form, s.finish, s.layers, s.twist, s.spacing, Math.round(s.speed * 10),
     Number(s.auto), Number(s.playing), s.zoom, angle(s.yaw), angle(s.pitch), angle(s.phase)].join('/')
   const extra=[s.rig,s.camera,s.travel,s.elastic,s.gloss,s.exposure]
@@ -188,6 +210,25 @@ export function loopPose(s: State, fraction: number, relief=false) {
 }
 
 export function decode(hash: string): State | null {
+  if(hash.startsWith('#v5/') && hash.length<2700){
+    const a=hash.split('/')
+    if(!['v3','v4'].includes(a[9]) || !a.slice(1,5).every(v=>/^\d{1,4}$/.test(v)))return null
+    const state=decode('#'+a.slice(9).join('/'))
+    if(!state || state.name || !(isFold(state)||personalForm(state.form)))return null
+    const [pattern,gold,gem,setting]=a.slice(1,5).map(Number)
+    if(gold>100 || !gemstones[gem] || !settings[setting])return null
+    const signature=a[5]
+    if(signature && (signature.length>1100 || !/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(signature) ||
+      signature.split('.').some(line=>line.length%3)))return null
+    try{
+      const [back,label,date]=a.slice(6,9).map(decodeURIComponent)
+      if(!validLine(back)||!validName(label)||!validLine(date))return null
+      if(!isFold(state) && (pattern||gold||gem||setting||back||signature))return null
+      if((isFold(state) && label) || (forms[state.form]!=='Coin' && date))return null
+      Object.assign(state.fold,{pattern,gold,gem,setting,signature,back})
+      return {...state,label,date}
+    }catch{return null}
+  }
   if(hash.startsWith('#v4/') && hash.length<900){
     const a=hash.split('/')
     if(a.length!==29+foldKeys.length)return null
@@ -246,4 +287,26 @@ export function decode(hash: string): State | null {
     playing: !!play, zoom, yaw, pitch, phase}
   if (sliders.some(([key, , min, max]) => s[key] < min || s[key] > max)) return null
   return s
+}
+
+// Wrappers describe the viewing experience and never change the sculpture.
+export type Delivery='design'|'gift'|'live'
+export function shareHash(s:State,mode:Delivery,to='',from=''){
+  const core=encode(s)
+  if(mode==='live')return '#live/'+core.slice(1)
+  if(mode==='gift')return '#gift/'+[encodeURIComponent(to.trim()),encodeURIComponent(from.trim()),core.slice(1)].join('/')
+  return core
+}
+export function readShare(hash:string){
+  const a=hash.split('/')
+  const mode:Delivery=a[0]==='#gift'?'gift':a[0]==='#live'?'live':'design'
+  if(mode==='design')return {mode,state:decode(hash),to:'',from:''}
+  const bad={mode:'design' as const,state:null,to:'',from:''}
+  if(hash.length>3300)return bad
+  try{
+    const [to,from]=mode==='gift'?a.slice(1,3).map(decodeURIComponent):['','']
+    if(!validLine(to)||!validLine(from))return bad
+    const state=decode('#'+a.slice(mode==='gift'?3:1).join('/'))
+    return state?{mode,state,to,from}:bad
+  }catch{return bad}
 }

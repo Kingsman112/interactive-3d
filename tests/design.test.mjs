@@ -75,7 +75,7 @@ test('All studio looks and cinematic controls survive sharing and reject unsafe 
     const url=encode(s)
     assert.ok(url.startsWith('#v3/'))
     assert.deepEqual(decode(url),s)
-    for(const [index,value] of [[18,'9'],[19,'5'],[20,'101'],[21,'-1'],[22,'NaN'],[23,'300'],[14,'99']]){
+    for(const [index,value] of [[18,'9'],[19,'7'],[20,'101'],[21,'-1'],[22,'NaN'],[23,'300'],[14,'99']]){
       const parts=url.split('/')
       parts[index]=value
       assert.equal(decode(parts.join('/')),null)
@@ -142,7 +142,7 @@ test('The liquid collection preserves Mercury and all six designs round-trip wit
     assert.equal(shuffled.form,s.form)
     assert.equal(shuffled.material,6)
   }
-  assert.equal(decode('#v3/17/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
+  assert.equal(decode('#v3/21/6/32/210/12/10/1/1/100/0/0/0/1/6/0///0/1/65/100/100/100'),null)
 })
 
 test('Liquid loops have periodic motion and preserve front-facing subjects',()=>{
@@ -150,7 +150,7 @@ test('Liquid loops have periodic motion and preserve front-facing subjects',()=>
     const s={...defaults(),form,speed:2.3}
     const end=loopPose(s,1)
     assert.equal(end.phase-s.phase,4*Math.PI)
-    const front=['Halo','Lotus','Drift','Knot','Rose'].includes(forms[form])
+    const front=['Halo','Lotus','Drift','Knot','Rose','Crystal','Coin','Ink','Hourglass'].includes(forms[form])
     assert.equal(rocks(form),front)
     assert.equal(end.yaw,front?s.yaw:s.yaw+2*Math.PI)
     assert.equal(loopPose({...s,auto:false},1).yaw,s.yaw)
@@ -232,7 +232,7 @@ test('Stone-only settings round-trip, including maximum length Unicode lines',()
 
 test('The picker opens on Fold, wraps in both directions and only offers one stack',()=>{
   assert.deepEqual(opening(),decode('#fold'))
-  assert.deepEqual(picker.map(id=>forms[id]),['Fold','Crown','Rose','Ember','Mercury','Halo',
+  assert.deepEqual(picker.map(id=>forms[id]),['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Halo',
     'Lotus','Drift','Knot','Ferro','Dew','Shell','Helix'])
   assert.deepEqual(picker.filter(id=>!liquidFor(id)),[0])
   let id=opening().form

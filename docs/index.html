@@ -31,15 +31,15 @@
 }
 </script>
 <style>.booting header button,.booting main>:not(#stage){visibility:hidden}</style>
-  <script type="module" crossorigin src="./assets/studio-OEsVHEX0.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/style-Cx5lI3PP.js">
-  <link rel="modulepreload" crossorigin href="./assets/webgl-CLIa6QXW.js">
+  <script type="module" crossorigin src="./assets/studio-Dj4pV9Da.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/style-D6NJeB5b.js">
+  <link rel="modulepreload" crossorigin href="./assets/webgl-Db-EWAVY.js">
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DRW34idl.js">
-  <link rel="modulepreload" crossorigin href="./assets/renderer-8mFjh_zb.js">
-  <link rel="modulepreload" crossorigin href="./assets/objects-BdU666X_.js">
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-DKQwHVPl.js">
-  <link rel="modulepreload" crossorigin href="./assets/scene-CEgKMkAL.js">
-  <link rel="stylesheet" crossorigin href="./assets/style-DPWqIwAC.css">
+  <link rel="modulepreload" crossorigin href="./assets/renderer-BdK-5AWi.js">
+  <link rel="modulepreload" crossorigin href="./assets/objects-v9xi--JO.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-CFMm-XO7.js">
+  <link rel="modulepreload" crossorigin href="./assets/scene-DcfsuzRa.js">
+  <link rel="stylesheet" crossorigin href="./assets/style-21PxHAAH.css">
 </head>
 <body class="booting">
 <header>
@@ -52,10 +52,11 @@
 <button id="export" data-icon="download" title="Export image or animation">Export</button>
 </header>
 <main>
+<video id="room-video" muted autoplay playsinline hidden></video>
 <div id="stage"><canvas tabindex="0" aria-label="3D sculpture. Drag to orbit or use arrow keys."></canvas>
 <div id="loading" role="status">Opening the 3D wallpaper studio…</div></div>
 <section aria-label="Choose a sculpture">
-<small><i></i><span id="category">FORM</span> <span id="counter">01 / 13</span></small>
+<small><i></i><span id="category">FORM</span> <span id="counter">01 / 17</span></small>
 <h1 aria-live="polite">Fold</h1>
 <button id="prev" title="Previous form" data-icon="left"></button>
 <button id="next" title="Next form" data-icon="right"></button>
@@ -86,6 +87,7 @@
   <h2 id="engrave-title">Engrave Fold<button id="engrave-close" title="Close editor" data-icon="close"></button></h2>
   <div class="fold-tabs" role="group" aria-label="Engraving settings">
     <button aria-controls="letter-panel" aria-pressed="true">Lettering</button>
+    <button aria-controls="jewel-panel" aria-pressed="false">Details</button>
     <button aria-controls="detail-panel" aria-pressed="false">Placement</button>
     <button aria-controls="stone-panel" aria-pressed="false">Stone</button>
   </div>
@@ -105,6 +107,16 @@
       </div>
       <label for="ornament">Decoration</label><select id="ornament"></select>
     </div>
+    <div id="jewel-panel" hidden>
+      <label for="gem">Gemstone inlay</label>
+      <select id="gem"></select>
+      <label for="setting">Setting</label><select id="setting"></select>
+      <button class="pill" id="draw-sign" data-icon="pen">Draw a signature</button>
+      <label for="back">Hidden message on the back</label>
+      <input type="text" id="back" maxlength="24" placeholder="A note for them" autocomplete="off" dir="auto">
+      <button id="turn-stone" class="pill" data-icon="reset">View back</button>
+      <p>The message appears on the reverse, even with four-sided lettering. Anyone with a link can read it.</p>
+    </div>
     <div id="detail-panel" hidden>
       <div id="type-tuning"></div>
       <label for="repeat">Engrave on</label><select id="repeat"></select>
@@ -117,6 +129,8 @@
         <label class="pigment">Base<input type="color" id="stone"></label>
         <label class="pigment">Veins<input type="color" id="vein"></label>
       </div>
+      <div class="pattern-row"><button id="shuffle-grain" class="pill" data-icon="shuffle">New pattern</button>
+      <label for="pattern">Pattern <input id="pattern" type="number" min="0" max="9999"></label></div>
       <div id="stone-tuning"></div>
       <button id="restore-stone">Restore white marble</button>
     </div>
@@ -134,26 +148,76 @@
 </nav>
 <footer data-icon="mouse"><span id="hint">Drag to orbit</span> <em>·</em> Scroll to zoom</footer>
 </main>
+<div id="room" hidden>
+  <output id="room-status" role="status"></output>
+  <div id="room-controls">
+    <label>Size<input id="room-size" type="range" min="28" max="185"></label>
+    <label>Rotate<input id="room-turn" type="range" min="-180" max="180"></label>
+    <button id="reposition" hidden>Move</button>
+    <button id="room-exit" data-icon="close" title="Exit camera"></button>
+  </div>
+</div>
+<div id="presentation" hidden>
+  <div id="parcel" aria-hidden="true"></div>
+  <div id="gift-heading"><span>F O R M A &nbsp; / &nbsp; A KEEPSAKE</span><div id="recipient" dir="auto"></div><div id="sender" dir="auto"></div></div>
+  <button id="unwrap" hidden>Open your gift</button>
+  <div id="gift-options" hidden>
+    <button class="pill" id="again" data-icon="reset">Replay</button>
+    <button id="flip-gift" class="pill" data-icon="right">Turn over</button>
+  </div>
+  <button id="exit-view" title="Open in studio (Esc)" data-icon="close">Studio</button>
+</div>
 <noscript><style>main,header button{display:none}noscript p{padding:24px}</style><p>This free 3D wallpaper generator needs JavaScript and WebGL 2. <a href="./gallery.html">Browse the art gallery</a>.</p></noscript>
 <dialog id="help-dialog" aria-labelledby="guide"><button title="Close" data-icon="close"></button><h2 id="guide">Studio guide</h2>
 <p>Make a 3D wallpaper in Forma. Pick a sculpture from the <a href="./gallery.html">gallery</a> or try the daily remix. Everyone starts with the same design each day at midnight UTC.</p>
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
-<p>Use the arrows beside the form name or press [ and ] to cycle through all 13 forms. Number keys 1–9 and 0 jump to the first ten. Press S to shuffle. Adjust the finish, then export an animation or still image. The arrows return to sculptures from a name or photo.</p>
+<p>Use the arrows beside the form name or press [ and ] to cycle through all 17 forms. Number keys 1–9 and 0 jump to the first ten. Press S to shuffle. Adjust the finish, then export an animation or still image. The arrows return to sculptures from a name or photo.</p>
 <p>Share puts your settings into a link that anyone can open and edit. Your design stays in your browser until you send the link.</p>
-<p>On Fold, choose Engrave to put your name on the stone. Use Placement to tune size and depth, and Stone to customize the marble. Share links include both lines of text.</p>
+<p>On Fold, choose Engrave to put your name on the stone. In Details, add a signature, gemstones or a message on the reverse. In Stone, change the pattern and add gold seams with Kintsugi. Share links include your drawing and text.</p>
 <p>Choose 3D name for dimensional lettering or Photo for a sculpted depth map. Open Effects to adjust lighting, materials, camera and quality. Choose Photo quality for a multi-sample PNG. Press 1 for Fold, 2 for Crown, 3 for Rose, 4 for Ember and 5 for Mercury. Use Next for Halo, Lotus, Drift, Knot and Ferro. Touch or hover over the chrome to sculpt it. Presets saves your settings locally. Audio reacts locally and does not appear in the soundtrack.</p>
 <p><a href="./gallery.html#community">Community gallery</a> · <a href="./insights.html">Privacy and activity</a></p>
 <p>Space pauses all motion. Auto-rotate controls the spin independently of the sculpture’s movement.</p>
 <p>F &nbsp; Fullscreen &nbsp; · &nbsp; R &nbsp; Reset &nbsp; · &nbsp; Esc &nbsp; Close</p></dialog>
+<dialog id="inscribe-dialog" aria-labelledby="inscribe-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="inscribe-title">Personalize</h2>
+  <form id="inscribe">
+    <label for="custom-name" id="custom-title">Name</label>
+    <input id="custom-name" type="text" maxlength="18" autocomplete="off" dir="auto">
+    <div id="coin-date"><label for="custom-date">Date or dedication</label>
+      <input id="custom-date" type="text" maxlength="24" autocomplete="off" placeholder="MMXXVI"></div>
+    <output role="status"></output>
+    <div class="actions"><button class="primary">Apply</button></div>
+  </form>
+</dialog>
+<dialog id="sign-dialog" aria-labelledby="sign-title">
+  <button title="Close" data-icon="close"></button>
+  <h2 id="sign-title">Draw your signature</h2>
+  <p>Use a finger, stylus or mouse. Anyone with your link can see and reuse this drawing.</p>
+  <canvas width="1024" height="512" id="sign-pad" aria-label="Signature drawing area"></canvas>
+  <output role="status"></output>
+  <div class="actions"><button id="undo-stroke">Undo</button><button id="clear-sign">Clear</button>
+  <button class="primary" id="save-sign">Apply</button></div>
+</dialog>
 <dialog id="sharing" aria-labelledby="share-title">
   <button title="Close" data-icon="close"></button>
   <h2 id="share-title">Share your design</h2>
+  <div class="deliveries" role="group" aria-label="Link type">
+    <button data-mode="design" aria-pressed="true">Design</button>
+    <button data-mode="gift" aria-pressed="false">Gift</button>
+    <button data-mode="live" aria-pressed="false">Wallpaper</button>
+  </div>
+  <div id="gift-fields" class="duo" hidden>
+    <div><label for="gift-to">To</label><input id="gift-to" maxlength="24" placeholder="Recipient" dir="auto"></div>
+    <div><label for="gift-from">From</label><input id="gift-from" maxlength="24" placeholder="Your name" dir="auto"></div>
+  </div>
   <p id="share-note">Anyone with this link can open your design and make their own version.</p>
   <input id="url" type="text" readonly aria-label="Design link">
   <div class="actions">
     <button id="native" data-icon="share" hidden>Share…</button>
     <button class="primary" id="copy" data-icon="copy">Copy link</button>
   </div>
+  <a id="preview-gift" class="pill" target="_blank" rel="noopener noreferrer" hidden>Preview gift</a>
   <a id="submit-work" target="_blank" rel="noopener noreferrer">Submit to the community on GitHub</a>
   <output id="feedback" role="status"></output>
 </dialog>
@@ -172,6 +236,7 @@
     <option value="mp4">MP4 · animated video</option>
     <option value="webm">WebM · animated video</option>
     <option value="gif">GIF · looping animation</option>
+    <option value="wallpaper">Live wallpaper · offline HTML</option>
     <option value="png">PNG · still image</option>
     <option value="cutout">PNG · transparent still</option>
   </select>
@@ -181,6 +246,7 @@
     <select id="length"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option></select></div>
   </div>
   <div id="quality"><label for="resolution">Resolution</label><select id="resolution"></select></div>
+  <p id="wall-note" hidden>Choose the shape of your screen. Open the downloaded file in a browser or a compatible wallpaper app such as Lively. It loops offline with no sound.</p>
   <p id="motion-note">Silent loop. The last few seconds of audio activity shape the motion. Videos repeat when loop playback is on.</p>
   <progress id="encoding" max="100" hidden></progress>
   <div class="actions">
@@ -216,6 +282,10 @@
 <dialog id="sound-dialog" aria-labelledby="sound-title">
   <button title="Close" data-icon="close"></button>
   <h2 id="sound-title">Sound reactive</h2>
+  <label class="manual"><input type="checkbox" id="touch-audio"> Material sounds on touch</label>
+  <div class="tone-control"><input type="range" min="0" max="100" value="55" id="tone-level" aria-label="Material sound volume">
+    <button id="test-tone" class="pill" data-icon="play">Preview</button></div>
+  <p>Tap a sculpture to hear its material. Touch sounds stay out of exports.</p>
   <p>Play a track or use your microphone to animate the scene. Sound stays on your device. The microphone never plays through your speakers.</p>
   <label for="song">Local music</label>
   <input type="file" id="song" accept="audio/*">
@@ -243,7 +313,14 @@
     <summary>Advanced settings</summary>
     <div id="tuning"></div>
   </details>
-  <div class="actions"><button id="done" class="primary">Done</button></div>
+  <div class="actions"><button class="pill" id="place">View in AR</button><button id="done" class="primary">Done</button></div>
+</dialog>
+<dialog id="room-dialog" aria-labelledby="room-title">
+  <button title="Close" data-icon="close"></button><h2 id="room-title">View in your space</h2>
+  <p id="room-help">Checking for surface tracking…</p>
+  <p>The camera stays on your device. Exit to stop it.</p>
+  <div class="actions"><button id="xr-start" class="primary" hidden>Start AR</button><button class="pill" id="camera-start">Camera preview</button></div>
+  <output id="room-info" role="status"></output>
 </dialog>
 <dialog id="library-dialog" aria-labelledby="library-title">
   <button title="Close" data-icon="close"></button>

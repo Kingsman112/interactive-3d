@@ -2,7 +2,9 @@ import {count} from "./activity"
 import './style.css'
 import {icon} from './icons'
 import {studio,clamp} from './scene'
-import {today,forms,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
+import {connectRoom} from './room'
+import {presentation} from './presentation'
+import {today,forms,readShare,personalForm,inscribed,liquidFor,defaultMaterial,opening,collection,adjacent,rigidSurface,decode,encode,daily,remix,finishes,sliders,type State} from './design'
 import {library} from './library'
 import {foldEditor} from './fold-editor'
 import {creative} from './creative'
@@ -12,7 +14,8 @@ import {connectOutput} from './output'
 
 const get=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
 const canvas=get<HTMLCanvasElement>('canvas')
-const state=decode(location.hash) ?? opening()
+const initial=readShare(location.hash)
+const state=initial.state ?? opening()
 if(!supportsName(state.name))state.name=''
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 if(reduced)state.playing=false
@@ -47,11 +50,12 @@ function start(){
   const view=studio(canvas,state)
   count('studio')
   if(location.hash==='#daily')count('daily')
-  if(/^#v[1234]\//.test(location.hash) && decode(location.hash))count('shared')
+  if(/^#v[12345]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
-  const audio=connectSound(()=>{state.playing=true;sync()})
+  const audio=connectSound(state,()=>{state.playing=true;sync()})
   view.setAudio(audio.sample)
   connectOutput(view,state,audio)
+  const room=connectRoom(view)
   const engraver=foldEditor(view,state,sync)
   const effects=creative(view,state,sync,next=>{setHash('');load(next)})
   library(view,(next,photo)=>{
@@ -62,7 +66,7 @@ function start(){
   const signal=events.signal
   window.addEventListener('pagehide',e=>{
     audio.stop()
-    if(!e.persisted){audio.dispose();view.dispose();events.abort();compact.onchange=null}
+    if(!e.persisted){room.dispose();show.close();audio.dispose();view.dispose();events.abort();compact.onchange=null}
   },{signal})
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()
@@ -125,7 +129,7 @@ function start(){
     })
     get('#category').textContent=special?'CREATE':'FORM'
     get('h1').textContent=state.name?'3D name':view.hasPhoto()?'Photo':forms[state.form]
-    get('#hint').textContent=photo?'Drag to tilt':orb && !rigidSurface(state) && state.elastic?'Touch or hover to sculpt':'Drag to orbit'
+    get('#hint').textContent=photo?'Drag to tilt':orb && !rigidSurface(state) && state.elastic?(forms[state.form]==='Ink'?'Touch to scatter':'Touch or hover to sculpt'):'Drag to orbit'
     const position=collection.indexOf(state.form)
     get('#counter').textContent=special?'':position<0?'ARCHIVE':String(position+1).padStart(2,'0')+' / '+collection.length
     get('#auto').setAttribute('aria-checked',String(state.auto))
@@ -139,11 +143,18 @@ function start(){
     view.refresh()
   }
   sync()
+  const show=presentation(view,state,sync)
+  show.show(initial)
   function zoom(value:number){state.zoom=clamp(Math.round(value),50,200);sync()}
+  const lettering=new Map<number,{label:string,date:string}>()
   function form(id:number){
     const oldMaterial=defaultMaterial(state.form)
     const previous=state.name || view.hasPhoto()?undefined:liquidFor(state.form)
     if(state.name || view.hasPhoto()){view.clearPhoto();state.name=''}
+    if(state.form!==id){
+      if(personalForm(state.form))lettering.set(state.form,{label:state.label,date:state.date})
+      Object.assign(state,lettering.get(id)??{label:'',date:''})
+    }
     state.form=id
     const liquid=liquidFor(state.form)
     if(liquid){
@@ -161,7 +172,7 @@ function start(){
       if(state.camera===previous.camera)state.camera=0
       if(state.rig===previous.rig)state.rig=0
     }
-    if(liquid?.name==='Fold' && (state.fold.inscription || state.fold.caption)){
+    if(inscribed(state)){
       state.yaw=-.16;state.pitch=.18
     }
     if(liquid || previous)view.reset()
@@ -179,6 +190,7 @@ function start(){
     if(engraver.open())engraver.close()
     if(!keepPhoto)view.clearPhoto()
     if(!supportsName(next.name))next.name=''
+    lettering.clear()
     Object.assign(state,next)
     if(reduced)state.playing=false
     view.reset()
@@ -202,7 +214,10 @@ function start(){
   get('.gallery-link').onclick=()=>{if(!view.hasPhoto())setHash(encode(view.snapshot()))}
   window.addEventListener('hashchange',()=>{
     document.querySelectorAll('dialog[open]').forEach(el=>(el as HTMLDialogElement).close())
-    load(decode(location.hash) ?? opening())
+    room.exit();show.close()
+    const link=readShare(location.hash)
+    load(link.state ?? opening())
+    show.show(link)
   },{signal})
   get('#full').onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen()
@@ -229,6 +244,7 @@ function start(){
     view.interact(x,y,strength,pressed)
   }
   canvas.onpointerdown=e=>{
+    void audio.tap()
     touch(e,true)
     if(compact.matches && !sheet.matches)panel(false)
     canvas.setPointerCapture(e.pointerId)
@@ -252,6 +268,14 @@ function start(){
   window.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]"))return
     const key=e.key.toLowerCase()
+    if(document.body.classList.contains('placing')){
+      if(key==='escape')room.exit()
+      return
+    }
+    if(document.body.classList.contains('presenting')){
+      if(key==='escape')show.exit()
+      return
+    }
     if(engraver.open()){
       if(key==='escape'||(key==='enter' && e.target instanceof HTMLInputElement && e.target.type==='text' && !e.isComposing)){
         e.preventDefault()
