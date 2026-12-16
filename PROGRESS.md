@@ -20,6 +20,7 @@ Branch: `mobile-app`
 - `npm run build` passes.
 - `npm test` passes with the existing model/material tests.
 - `npx cap sync android` passes and copies the full offline renderer into APK assets.
+- GitHub Actions run `49874202882` completed successfully and produced the `forma-debug-apk` artifact.
 - Android Gradle compilation is configured, but this environment lacks a usable Android SDK and Gradle cannot load native libraries from its temporary filesystem. Run `npm run android:debug` on a machine with Android Studio or use the included GitHub Actions workflow.
 
 ## Remaining phases
