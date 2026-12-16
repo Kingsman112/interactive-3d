@@ -3,6 +3,7 @@ import { relief } from './photo'
 import { supportsName } from './objects'
 import { icon } from './icons'
 import type { studio } from './scene'
+import {pickPhoto} from './native'
 
 const el = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const input = (id:string)=>el<HTMLInputElement>(id)
@@ -134,6 +135,12 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
         ? 'Depth estimation is unavailable. Try again or select brightness relief and reopen your image.'
         : 'Could not open this image. Try a smaller JPG or PNG.')
     }
+  }
+  el('camera-photo').onclick=async()=>{
+    const file=await pickPhoto()
+    if(!file)return
+    const transfer=new DataTransfer(); transfer.items.add(file); input('picture').files=transfer.files
+    input('picture').dispatchEvent(new Event('change'))
   }
   return ()=>{
     tuning.forEach(update=>update())

@@ -6,7 +6,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build --configLoader native --base=./ --outDir docs",
     "preview": "vite preview --outDir docs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "mobile:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:debug": "npm run mobile:sync && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run mobile:sync && cd android && ./gradlew bundleRelease"
   },
   "repository": {
     "type": "git",
@@ -21,6 +25,13 @@
   },
   "homepage": "https://kingsman112.github.io/interactive-3d/",
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/camera": "^7.0.5",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/share": "^7.0.4",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/cormorant-garamond": "^5.3.1",
     "@fontsource/dancing-script": "^5.3.1",
@@ -31,6 +42,7 @@
     "webm-muxer": "^5.1.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.3"

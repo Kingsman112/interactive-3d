@@ -1,6 +1,7 @@
 import {count} from "./activity"
 import {shareHash,validLine,forms,inscribed,type Delivery,type State} from './design'
 import type {studio} from './scene'
+import {isNative, saveBlob, shareFile} from './native'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const formats: Record<string, [number, number] | []> = {
@@ -63,7 +64,7 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
     snapshot=view.snapshot()
     mode='design'
     updateLink()
-    native.hidden = !navigator.share
+    native.hidden = !navigator.share && !isNative()
     open(sharing)
   }
   url.onclick = () => url.select()
@@ -79,7 +80,8 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   }
   native.onclick = async () => {
     try {
-      await navigator.share({title: 'Forma', text: mode==='gift'?'A gift for you':mode==='live'?'My live wallpaper':'Remix my design in Forma', url: url.value})
+      if(isNative()) await shareFile(url.value, mode==='gift'?'A Forma gift':'Forma design')
+      else await navigator.share({title: 'Forma', text: mode==='gift'?'A gift for you':mode==='live'?'My live wallpaper':'Remix my design in Forma', url: url.value})
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) feedback.textContent = 'Use Copy link to share this design.'
     }
@@ -108,7 +110,14 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
       void prepare()
     }else previewPhone(!screen.classList.contains('phone'))
   }
-  save.onclick=()=>count('exports')
+  save.onclick=async()=>{
+    count('exports')
+    if(isNative() && blobURL){
+      const response=await fetch(blobURL)
+      const uri=await saveBlob(await response.blob(),save.download)
+      if(uri)feedback.textContent='Saved to Documents/Forma'
+    }
+  }
   let generation=0, blobURL=''
   let running:AbortController|undefined
   function release(){

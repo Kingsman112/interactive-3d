@@ -11,6 +11,7 @@ import {creative} from './creative'
 import {connectSound} from './sound'
 import {supportsName} from './objects'
 import {connectOutput} from './output'
+import {impact, installLifecycle, setHaptics} from './native'
 
 const get=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!
 const canvas=get<HTMLCanvasElement>('canvas')
@@ -48,11 +49,27 @@ try{start()}catch(e){
 }
 function start(){
   const view=studio(canvas,state)
+  const lifecycle=installLifecycle(()=>{ view.suspend(true) },()=>{ view.suspend(false); view.refresh() })
+  setHaptics(localStorage.getItem('forma.haptics')!=='off')
   count('studio')
   if(location.hash==='#daily')count('daily')
   if(/^#v[1234567]\//.test(location.hash) && decode(location.hash))count('shared')
   loading.hidden=true
   const audio=connectSound(state,()=>{state.playing=true;sync()})
+  const appSettings=get<HTMLDialogElement>('#app-settings-dialog')
+  const hapticsSetting=get<HTMLInputElement>('#settings-haptics')
+  const motionSetting=get<HTMLInputElement>('#settings-motion')
+  const themeSetting=get<HTMLSelectElement>('#settings-theme')
+  hapticsSetting.checked=localStorage.getItem('forma.haptics')!=='off'
+  motionSetting.checked=state.playing
+  themeSetting.value=localStorage.getItem('forma.theme')??'system'
+  get('#app-settings').onclick=()=>appSettings.showModal()
+  hapticsSetting.onchange=()=>{setHaptics(hapticsSetting.checked);localStorage.setItem('forma.haptics',hapticsSetting.checked?'on':'off')}
+  motionSetting.onchange=()=>{state.playing=motionSetting.checked;sync()}
+  themeSetting.onchange=()=>{
+    localStorage.setItem('forma.theme',themeSetting.value)
+    document.body.classList.toggle('night',themeSetting.value==='dark'||(themeSetting.value==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))
+  }
   view.setAudio(audio.sample)
   connectOutput(view,state,audio)
   const room=connectRoom(view)
@@ -66,7 +83,7 @@ function start(){
   const signal=events.signal
   window.addEventListener('pagehide',e=>{
     audio.stop()
-    if(!e.persisted){room.dispose();show.close();audio.dispose();view.dispose();events.abort();compact.onchange=null}
+    if(!e.persisted){lifecycle();room.dispose();show.close();audio.dispose();view.dispose();events.abort();compact.onchange=null}
   },{signal})
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()
@@ -314,6 +331,7 @@ function start(){
   }
   canvas.onpointerdown=e=>{
     void audio.tap()
+    void impact()
     touch(e,true)
     if(compact.matches && !sheet.matches)panel(false)
     canvas.setPointerCapture(e.pointerId)

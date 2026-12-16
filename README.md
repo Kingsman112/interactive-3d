@@ -159,6 +159,21 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 
 The Apache 2.0 licensed Depth Anything V2 Small conversion and its SHA-256 are documented in [NOTICE](public/NOTICE.txt). ONNX Runtime is MIT licensed. Keep the two `public/ort-wasm-simd-threaded.*` files matched to the npm version in the lockfile. No model hosting API or third-party CDN is needed at runtime.
 
+## Android app
+
+The Android application lives on the `mobile-app` branch and uses Capacitor with the same local Vite and Three.js renderer. It does not load GitHub Pages at runtime, so models, shaders, fonts and the depth model remain available offline after installation.
+
+```sh
+npm ci
+npm run android:debug
+```
+
+Open the `android/` directory in Android Studio for an emulator or device. The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`. Release builds use `npm run android:release` and require a local signing configuration. Keep signing files and passwords out of Git. GitHub Actions builds the debug APK on `mobile-app` and uploads it as `forma-debug-apk`.
+
+On Android, touch pressure sends native haptics, Photo opens the Android picker or camera, Share uses the Android share sheet, exports save under `Documents/Forma`, and the WebGL renderer pauses while the app is backgrounded.
+
+WallpaperService, MediaStore gallery insertion and emulator instrumentation are documented in [PROGRESS.md](PROGRESS.md) for the next phase. The browser deployment on `main` and GitHub Pages remains unchanged.
+
 ## Publishing
 
 GitHub Pages serves the root of `gh-pages`. After building, committing and pushing `main`, publish the contents of the committed `docs` tree from a clean checkout with the following commands. The push is a fast-forward from the last release.

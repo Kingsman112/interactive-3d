@@ -1,0 +1,12 @@
+{
+  "appId": "studio.forma.kinetic",
+  "appName": "Forma",
+  "webDir": "docs",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#101117",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 650, "launchAutoHide": true, "backgroundColor": "#101117", "androidSplashResourceName": "splash", "showSpinner": false },
+    "Keyboard": { "resize": "body", "style": "dark" }
+  }
+}

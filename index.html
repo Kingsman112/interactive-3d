@@ -39,6 +39,7 @@
 <img src="./mark.svg" width="36" alt=""><strong>Forma</strong><span>Kinetic Studio</span>
 <a class="gallery-link" href="./gallery.html" title="Explore gallery" data-icon="grid">Gallery</a>
 <button id="theme" title="Dark mode" aria-pressed="false" data-icon="moon"></button>
+<button id="app-settings" title="App settings" data-icon="adjust"></button>
 <button id="help" title="Help and keyboard shortcuts" data-icon="help"></button>
 <button id="reset" title="Restore defaults (R)" data-icon="reset">Reset</button>
 <button id="share" data-icon="share" title="Share design">Share</button>
@@ -170,6 +171,12 @@
   <button id="exit-view" title="Open in studio (Esc)" data-icon="close">Studio</button>
 </div>
 <noscript><style>main,header button{display:none}noscript p{padding:24px}</style><p>This free 3D wallpaper generator needs JavaScript and WebGL 2. <a href="./gallery.html">Browse the art gallery</a>.</p></noscript>
+<dialog id="app-settings-dialog" aria-labelledby="app-settings-title"><button title="Close" data-icon="close"></button><h2 id="app-settings-title">Forma settings</h2>
+<label for="settings-haptics"><input id="settings-haptics" type="checkbox" checked> Haptic feedback</label>
+<label for="settings-motion"><input id="settings-motion" type="checkbox" checked> Automatic motion</label>
+<label for="settings-theme">Theme</label><select id="settings-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<p>Rendering quality, sound and export preferences are available in Effects and Export. Forma stores these choices on this device.</p>
+</dialog>
 <dialog id="help-dialog" aria-labelledby="guide"><button title="Close" data-icon="close"></button><h2 id="guide">Studio guide</h2>
 <p>Make a 3D wallpaper in Forma. Pick a sculpture from the <a href="./gallery.html">gallery</a> or try the daily remix. Everyone starts with the same design each day at midnight UTC.</p>
 <p>Drag or use the arrow keys to orbit. Scroll, pinch, or press + and − to zoom.</p>
@@ -287,6 +294,7 @@
   <p>Estimate depth from a single image and tilt it in 3D. Processing stays on your device. The first photo loads about 38 MB for depth estimation.</p>
   <label for="picture">JPG, PNG, WebP or AVIF · up to 24 MB</label>
   <input id="picture" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+  <button id="camera-photo" class="pill" type="button">Use camera or photo picker</button>
   <label class="manual"><input type="checkbox" id="manual-map"> Use brightness relief instead</label>
   <output role="status" id="photo-status"></output>
 </dialog>
