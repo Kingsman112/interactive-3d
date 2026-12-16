@@ -1,6 +1,7 @@
 package studio.forma.kinetic;
 
 import android.content.Intent;
+import android.content.ComponentName;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -107,6 +108,25 @@ public class FormaUpdaterPlugin extends Plugin {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent); call.resolve();
         } catch (Exception e) { call.reject("Could not launch Android installer", e); }
+    }
+
+    @PluginMethod
+    public void setLiveWallpaper(PluginCall call) {
+        try {
+            String top = call.getString("top", "101117");
+            String bottom = call.getString("bottom", "2b2434");
+            String material = call.getString("material", "Forma");
+            float yaw = call.getFloat("yaw", 0f);
+            float pitch = call.getFloat("pitch", 0f);
+            getContext().getSharedPreferences("forma_wallpaper", 0).edit()
+                .putString("top", top).putString("bottom", bottom).putString("material", material)
+                .putFloat("yaw", yaw).putFloat("pitch", pitch).apply();
+            Intent intent = new Intent("android.service.wallpaper.CHANGE_LIVE_WALLPAPER");
+            intent.putExtra("android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT", new ComponentName(getContext(), FormaWallpaperService.class));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) { call.reject("Could not open live wallpaper preview", e); }
     }
 
     private JSONObject readJson(String address) throws Exception {

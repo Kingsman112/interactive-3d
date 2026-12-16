@@ -2,9 +2,13 @@ import {Capacitor, registerPlugin} from '@capacitor/core'
 
 type UpdateInfo={currentVersion:string;latestVersion:string;updateAvailable:boolean;releaseNotes:string;size:number;apkUrl:string;sha256Url?:string}
 type FormaUpdater={check:()=>Promise<UpdateInfo>;download:(options:{url:string;sha256?:string})=>Promise<{path:string;sha256:string}>;install:(options:{path:string})=>Promise<void>;addListener?:(event:string,callback:(value:any)=>void)=>Promise<{remove:()=>Promise<void>}>}
+type WallpaperOptions={top:string;bottom:string;material:string;yaw:number;pitch:number}
 const plugin=registerPlugin<FormaUpdater>('FormaUpdater')
 const byId=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T
 const formatSize=(bytes:number)=>bytes?`${(bytes/1024/1024).toFixed(bytes>10*1024*1024?0:1)} MB`:'size unavailable'
+export async function setLiveWallpaper(options:WallpaperOptions){
+  if(Capacitor.isNativePlatform()) await (plugin as FormaUpdater & {setLiveWallpaper:(options:WallpaperOptions)=>Promise<void>}).setLiveWallpaper(options)
+}
 
 async function checksum(url:string){
   const response=await fetch(url,{headers:{Accept:'text/plain'}})

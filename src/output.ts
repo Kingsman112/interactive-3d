@@ -2,6 +2,7 @@ import {count} from "./activity"
 import {shareHash,validLine,forms,inscribed,type Delivery,type State} from './design'
 import type {studio} from './scene'
 import {isNative, saveBlob, shareFile} from './native'
+import {setLiveWallpaper} from './updater'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const formats: Record<string, [number, number] | []> = {
@@ -18,6 +19,15 @@ export function connectOutput(view: ReturnType<typeof studio>, state: State, aud
   const save = el<HTMLAnchorElement>('save')
   const preview = el<HTMLImageElement>('print')
   const progress = el('progress')
+  const liveWallpaper = el<HTMLButtonElement>('set-live-wallpaper')
+  liveWallpaper.hidden = !isNative()
+  liveWallpaper.onclick = async () => {
+    try {
+      const colors = state.colors || '1011172b2434'
+      await setLiveWallpaper({top:colors.slice(0,6),bottom:colors.slice(-6),material:state.label || forms[state.form],yaw:state.yaw,pitch:state.pitch})
+      feedback.textContent='Opening Android wallpaper preview…'
+    } catch { feedback.textContent='Could not open the Android wallpaper preview.' }
+  }
 
   function open(dialog: HTMLDialogElement) {
     view.suspend(true)
