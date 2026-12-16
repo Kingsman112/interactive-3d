@@ -19,10 +19,10 @@
 <meta property="og:image:alt" content="Forma kinetic art studio with a twisting sunset sculpture">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./mark.svg">
-  <script type="module" crossorigin src="./assets/gallery-ClUi3O0O.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/style-CMj6vPfO.js">
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-Cl4zjVOU.js">
-  <link rel="stylesheet" crossorigin href="./assets/style-Qw7_hXKg.css">
+  <script type="module" crossorigin src="./assets/gallery-BRKneL9G.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/style-BS-MTEfI.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-C8F3lkyf.js">
+  <link rel="stylesheet" crossorigin href="./assets/style-B7OsagEe.css">
 </head>
 <body class="collection">
 <header><img src="./mark.svg" width="36" alt=""><strong>Forma</strong><span>Kinetic Studio</span><a class="primary" href="./">Open studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></header>
@@ -33,111 +33,122 @@
 <p>Remix a sculpture and export a moving wallpaper or a still image. <a href="#community">See community entries</a>.</p></div>
 <a href="./#daily" class="pill">Try today’s remix <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 </div>
-<div class="works">
-<a href="./#fold">
+<div class="gallery-tools">
+  <span id="design-count"></span>
+  <label for="gallery-sort">Sort by</label>
+  <select id="gallery-sort" aria-controls="designs">
+    <option value="featured">Featured</option>
+    <option value="newest">Newest first</option>
+    <option value="az">Name A–Z</option>
+    <option value="za">Name Z–A</option>
+    <option value="material">Material A–Z</option>
+  </select>
+</div>
+<div class="works" id="designs">
+<a href="./#jelly" data-release="8">
+  <img src="./art/jelly.webp" alt="Translucent raspberry jelly with bubbles resting on a studio floor" width="720" height="720">
+  <h2>Jelly <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Jelly</span> · Drop or square</p>
+</a>
+<a href="./#fold" data-release="5">
   <img src="./art/fold.webp" alt="Twisted white stone with grey veins" width="720" height="720">
   <h2>Fold <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Marble · Engrave your name</p>
+  <p><span>Marble</span> · Engrave your name</p>
 </a>
-<a href="./#crown">
+<a href="./#crown" data-release="6">
   <img src="./art/crown.webp" alt="Faceted blue sapphire under white studio lights" width="720" height="720">
   <h2>Crown <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Sapphire · Brilliant cut</p>
+  <p><span>Sapphire</span> · Brilliant cut</p>
 </a>
-<a href="./#rose">
-  <img src="./art/rose.webp" alt="A deep red rose with curling velvet petals" width="720" height="720">
-  <h2>Rose <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Velvet · Unfurling petals</p>
-</a>
-<a href="./#ember">
-  <img src="./art/ember.webp" alt="Orange lava glowing through fractured black rock" width="720" height="720">
-  <h2>Ember <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Magma · Glowing fissures</p>
-</a>
-<a href="./#crystal">
-  <img src="./art/crystal.webp" alt="A name suspended inside a crystal sphere" width="720" height="720">
-  <h2>Crystal <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Crystal · Suspend a name</p>
-</a>
-<a href="./#coin">
-  <img src="./art/coin.webp" alt="A ridged gold coin with a monogram and date" width="720" height="720">
-  <h2>Coin <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Gold · Mint a keepsake</p>
-</a>
-<a href="./#ink">
-  <img src="./art/ink.webp" alt="Glowing droplets gathering into letters" width="720" height="720">
-  <h2>Ink <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid ink · Animate a word</p>
-</a>
-<a href="./#hourglass">
-  <img src="./art/hourglass.webp" alt="Golden sand in an engraved hourglass" width="720" height="720">
-  <h2>Hourglass <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Hourglass · Add a dedication</p>
-</a>
-<a href="./#mercury">
+<a href="./#mercury" data-release="3">
   <img src="./art/mercury.webp" alt="Polished liquid chrome reflecting studio lights" width="720" height="720">
   <h2>Mercury <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid chrome · Touch to sculpt</p>
+  <p><span>Liquid chrome</span> · Touch to sculpt</p>
 </a>
-<a href="./#jelly">
-  <img src="./art/jelly.webp" alt="Translucent raspberry jelly with bubbles resting on a studio floor" width="720" height="720" loading="lazy">
-  <h2>Jelly <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Jelly · Drop or square</p>
-</a>
-<a href="./#halo">
-  <img src="./art/halo.webp" alt="A rippling chrome ring washed in blue light" width="720" height="720">
-  <h2>Halo <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid chrome · Rippling ring</p>
-</a>
-<a href="./#lotus">
-  <img src="./art/lotus.webp" alt="Six folded metallic petals in a warm glow" width="720" height="720">
-  <h2>Lotus <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid chrome · Folding petals</p>
-</a>
-<a href="./#drift">
-  <img src="./art/drift.webp" alt="A polished droplet surrounded by nine floating beads" width="720" height="720">
-  <h2>Drift <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid chrome · Floating droplets</p>
-</a>
-<a href="./#knot">
-  <img src="./art/knot.webp" alt="One strand of chrome woven into a trefoil knot" width="720" height="720">
-  <h2>Knot <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid chrome · Woven loop</p>
-</a>
-<a href="./#ferro">
-  <img src="./art/ferro.webp" alt="Reflective ferrofluid with undulating silver peaks" width="720" height="720">
-  <h2>Ferro <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Liquid chrome · Magnetic peaks</p>
-</a>
-<a href="./#dew">
+<a href="./#dew" data-release="5">
   <img src="./art/dew.webp" alt="Golden translucent droplet" width="720" height="720">
   <h2>Dew <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Amber · Golden translucent droplet</p>
+  <p><span>Amber</span> · Golden translucent droplet</p>
 </a>
-<a href="./#shell">
+<a href="./#crystal" data-release="7">
+  <img src="./art/crystal.webp" alt="A name suspended inside a crystal sphere" width="720" height="720">
+  <h2>Crystal <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Crystal</span> · Suspend a name</p>
+</a>
+<a href="./#rose" data-release="6">
+  <img src="./art/rose.webp" alt="A deep red rose with curling velvet petals" width="720" height="720">
+  <h2>Rose <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Velvet</span> · Unfurling petals</p>
+</a>
+<a href="./#coin" data-release="7">
+  <img src="./art/coin.webp" alt="A ridged gold coin with a monogram and date" width="720" height="720">
+  <h2>Coin <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Gold</span> · Mint a keepsake</p>
+</a>
+<a href="./#hourglass" data-release="7">
+  <img src="./art/hourglass.webp" alt="Golden sand in an engraved hourglass" width="720" height="720">
+  <h2>Hourglass <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Glass and gold</span> · Add a dedication</p>
+</a>
+<a href="./#ember" data-release="6">
+  <img src="./art/ember.webp" alt="Orange lava glowing through fractured black rock" width="720" height="720">
+  <h2>Ember <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Magma</span> · Glowing fissures</p>
+</a>
+<a href="./#shell" data-release="5">
   <img src="./art/shell.webp" alt="Fluted iridescent shell" width="720" height="720">
   <h2>Shell <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Pearl · Fluted iridescent shell</p>
+  <p><span>Pearl</span> · Fluted iridescent shell</p>
 </a>
-<a href="./#afterglow">
+<a href="./#drift" data-release="4">
+  <img src="./art/drift.webp" alt="A polished droplet surrounded by nine floating beads" width="720" height="720">
+  <h2>Drift <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Liquid chrome</span> · Floating droplets</p>
+</a>
+<a href="./#ferro" data-release="4">
+  <img src="./art/ferro.webp" alt="Reflective ferrofluid with undulating silver peaks" width="720" height="720">
+  <h2>Ferro <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Liquid chrome</span> · Magnetic peaks</p>
+</a>
+<a href="./#lotus" data-release="4">
+  <img src="./art/lotus.webp" alt="Six folded metallic petals in a warm glow" width="720" height="720">
+  <h2>Lotus <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Liquid chrome</span> · Folding petals</p>
+</a>
+<a href="./#halo" data-release="4">
+  <img src="./art/halo.webp" alt="A rippling chrome ring washed in blue light" width="720" height="720">
+  <h2>Halo <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Liquid chrome</span> · Rippling ring</p>
+</a>
+<a href="./#knot" data-release="4">
+  <img src="./art/knot.webp" alt="One strand of chrome woven into a trefoil knot" width="720" height="720">
+  <h2>Knot <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Liquid chrome</span> · Woven loop</p>
+</a>
+<a href="./#ink" data-release="7">
+  <img src="./art/ink.webp" alt="Glowing droplets gathering into letters" width="720" height="720">
+  <h2>Ink <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
+  <p><span>Liquid ink</span> · Animate a word</p>
+</a>
+<a href="./#afterglow" data-release="1">
   <img src="./art/afterglow.webp" alt="A red and gold tower twisting upward" width="720" height="720">
   <h2>Afterglow <span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>Helix &nbsp; · &nbsp; Solar</p>
+  <p><span>Satin</span> · Solar helix</p>
 </a>
-<a href="./#gold">
+<a href="./#gold" data-release="3">
   <img src="./art/gold.webp" alt="Gold Aurum lettering under softbox lights" width="720" height="720">
   <h2>Aurum <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>3D name · Gold</p>
+  <p><span>Gold</span> · 3D name</p>
 </a>
-<a href="./#diamond">
+<a href="./#diamond" data-release="3">
   <img src="./art/diamond.webp" alt="Crystalline ICE letters in a star field" width="720" height="720">
   <h2>Ice <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>3D name · Diamond</p>
+  <p><span>Diamond</span> · 3D name</p>
 </a>
-<a href="./#nova">
+<a href="./#nova" data-release="2">
   <img src="./art/nova.webp" alt="Mint and blue NOVA lettering in a spiral galaxy" width="720" height="720">
   <h2>Nova <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></h2>
-  <p>3D name · Neon</p>
+  <p><span>Neon</span> · 3D name</p>
 </a>
 </div>
 <div class="about" id="community">

@@ -230,10 +230,10 @@ test('Stone-only settings round-trip, including maximum length Unicode lines',()
   assert.deepEqual(decode(encode(s)),s)
 })
 
-test('The picker opens on Fold, wraps in both directions and only offers one stack',()=>{
-  assert.deepEqual(opening(),decode('#fold'))
-  assert.deepEqual(picker.map(id=>forms[id]),['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Jelly','Halo',
-    'Lotus','Drift','Knot','Ferro','Dew','Shell','Helix'])
+test('The picker opens on Jelly, wraps in both directions and only offers one stack',()=>{
+  assert.deepEqual(opening(),decode('#jelly'))
+  assert.deepEqual(picker.map(id=>forms[id]),['Jelly','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass','Ember',
+    'Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'])
   assert.deepEqual(picker.filter(id=>!liquidFor(id)),[0])
   let id=opening().form
   for(const [i,form] of picker.entries()){
@@ -258,7 +258,7 @@ test('Archived tile URLs and old engraving IDs are stable',()=>{
     }
   }
   const old=decode('#v4/13/4/32/210/12/10/1/1/118/-0.16/0.18/1.6032/1/13/0///0/1/65/100/100/100/Aurora/MMXXVI/171822/d6a655/225cad/0/0/0/1/92/0/3/60/0/100/100/5')
-  assert.equal(old.form,opening().form)
+  assert.equal(old.form,decode('#fold').form)
   assert.equal(old.fold.inscription,'Aurora')
   assert.equal(materials[old.material],'Marble')
 })
@@ -267,7 +267,7 @@ test('Gallery mirrors the picker and includes one example for each new finish',(
   const html=readFileSync('gallery.html','utf8')
   const links=Array.from(html.matchAll(/href="\.\/#(\w+)"/g),m=>m[1])
   const designs=links.filter(slug=>slug!=='daily').map(slug=>decode('#'+slug))
-  assert.equal(links[1],'fold')
+  assert.equal(links[1],'jelly')
   assert.deepEqual(designs.filter(s=>!s.name).map(s=>s.form),picker)
   for(const [slug,finish] of [['crown','Sapphire'],['rose','Velvet'],['ember','Magma'],['jelly','Jelly']]){
     const s=decode('#'+slug)
@@ -293,7 +293,7 @@ test('Crown stays rigid under every coating, including high-elasticity saved lin
 })
 
 test('Hard surfaces resist pressure while marble Fold, liquid chrome and velvet stay soft',()=>{
-  const fold=opening()
+  const fold=decode('#fold')
   fold.fold.inscription='Ava'
   for(const name of ['Diamond','Sapphire','Glass','Porcelain','Titanium','Gold','Rose gold','Chrome']){
     const material=materials.indexOf(name)

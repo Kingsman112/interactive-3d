@@ -21,8 +21,8 @@ export const liquids = [
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
 // Keep saved form IDs stable. Only these models appear in the picker and remixes.
-export const collection=['Fold','Crown','Rose','Ember','Crystal','Coin','Ink','Hourglass','Mercury','Jelly','Halo','Lotus','Drift',
-  'Knot','Ferro','Dew','Shell','Helix'].map(name=>forms.indexOf(name))
+export const collection=['Jelly','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass','Ember',
+  'Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'].map(name=>forms.indexOf(name))
 export function adjacent(form:number,step:1|-1){
   const i=collection.indexOf(form)
   if(i<0)return collection[step===1 ? 0 : collection.length-1]
@@ -130,7 +130,7 @@ const presets = new Map<string, Partial<State>>([
   ['paper', {form: 0, finish: 4, layers: 16, twist: 130, spacing: 22, yaw: .55, pitch: .55}]
 ])
 
-export function opening(){return decode('#fold')!}
+export function opening(){return decode('#'+forms[collection[0]].toLowerCase())!}
 
 export function remix(random = Math.random): State {
   const pick = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))

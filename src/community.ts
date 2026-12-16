@@ -1,7 +1,9 @@
+import {gallerySort} from './gallery'
 import {count} from './activity'
 import {decode,defaults,forms,today,type State} from './design'
 
 count('gallery')
+gallerySort()
 const repo='Kingsman112/interactive-3d'
 const el=(id:string)=>document.getElementById(id)!
 el('brief').textContent=today()
