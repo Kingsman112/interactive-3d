@@ -232,8 +232,8 @@ test('Stone-only settings round-trip, including maximum length Unicode lines',()
 
 test('The picker opens on Jelly, wraps in both directions and only offers one stack',()=>{
   assert.deepEqual(opening(),decode('#jelly'))
-  assert.deepEqual(picker.map(id=>forms[id]),['Jelly','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass','Ember',
-    'Glacier','Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'])
+  assert.deepEqual(picker.map(id=>forms[id]),['Jelly','Glacier','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass',
+    'Ember','Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'])
   assert.deepEqual(picker.filter(id=>!liquidFor(id)),[0])
   let id=opening().form
   for(const [i,form] of picker.entries()){

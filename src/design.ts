@@ -22,8 +22,8 @@ export const liquids = [
 ] as const
 export const forms = [...stacks,...liquids.map(l=>l.name)]
 // Keep saved form IDs stable. Only these models appear in the picker and remixes.
-export const collection=['Jelly','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass','Ember',
-  'Glacier','Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'].map(name=>forms.indexOf(name))
+export const collection=['Jelly','Glacier','Fold','Crown','Mercury','Dew','Crystal','Rose','Coin','Hourglass',
+  'Ember','Shell','Drift','Ferro','Lotus','Halo','Knot','Ink','Helix'].map(name=>forms.indexOf(name))
 export function adjacent(form:number,step:1|-1){
   const i=collection.indexOf(form)
   if(i<0)return collection[step===1 ? 0 : collection.length-1]
