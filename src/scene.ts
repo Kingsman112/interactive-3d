@@ -81,6 +81,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
   }))
   scene.add(shade)
   let suspended=false,yaw=s.yaw,pitch=s.pitch,zoom=s.zoom,frame=0,previous=0,dirty=true
+  rig.ready.then(()=>{dirty=true})
   let exporting=false,editingFold=false
   let level=()=>0
   function resize(){
@@ -268,7 +269,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     // Change the drawing buffer only for this frame. Keep the CSS and orbit intact.
     async capture(width?:number,height?:number,transparent=false):Promise<Blob>{
       updateEngraving()
-      await mark.ready()
+      await Promise.all([mark.ready(),rig.ready])
       const w=canvas.clientWidth,h=canvas.clientHeight
       const original=renderer.getPixelRatio()
       const fixed=!!(width && height)
@@ -289,7 +290,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     },
     async progressive(width:number|undefined,height:number|undefined,transparent:boolean,signal:AbortSignal,progress:(n:number)=>void){
       updateEngraving()
-      await mark.ready()
+      await Promise.all([mark.ready(),rig.ready])
       const w=width||canvas.width,h=height||canvas.height
       const output=document.createElement('canvas')
       output.width=w;output.height=h
@@ -324,7 +325,7 @@ export function studio(canvas:HTMLCanvasElement,s:State){
     },
     async movie(width:number,height:number,run:(frame:(t:number,volume:number)=>HTMLCanvasElement)=>Promise<Blob>){
       updateEngraving()
-      await mark.ready()
+      await Promise.all([mark.ready(),rig.ready])
       const start={...s,yaw}
       exporting=true
       try{

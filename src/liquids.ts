@@ -86,7 +86,16 @@ export function liquidModels(material:T.ShaderMaterial){
 
 // Keep the deformation periodic. Local tangent sampling in finish.ts then
 // follows both the moving silhouette and the pressure from the pointer.
+export const dewProfile=`
+vec2 dewSection(float h){
+  return vec2(.21*h*h*sin(phase),1.44*(1.-.43*h+.035*sin(phase*2.+5.*h)));
+}
+vec3 dewPosition(vec3 d){
+  vec2 section=dewSection(d.y);
+  return vec3(d.x*section.y+section.x,1.94*d.y,d.z*section.y);
+}`
 export const liquidShader=`
+${dewProfile}
 const float FOLD=${code('Fold')}.;
 uniform vec3 blockShape;
 uniform vec4 layoutInfo;
@@ -155,11 +164,7 @@ vec3 sculpt(vec3 p){
     p.z+=.13*cos(a*2.-phase);
     return p;
   }
-  if(orb==${code('Dew')}.) {
-    vec3 d=normalize(p);
-    float r=1.44*(1.-.43*d.y+.035*sin(phase*2.+5.*d.y));
-    return vec3(d.x*r+.21*d.y*d.y*sin(phase),1.94*d.y+.14*d.y*d.y,d.z*r);
-  }
+  if(orb==${code('Dew')}.)return dewPosition(normalize(p));
   if(orb==${code('Shell')}.) {
     vec3 d=normalize(p);
     float r=length(d.xy);

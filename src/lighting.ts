@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {grainMap,studioMap} from './textures'
+import studioUrl from './studio.bin?url'
 
 export const rigs = [
   // direction, radiance and environment tint, all in linear RGB
@@ -16,10 +18,19 @@ export function lighting(){
   const uniforms={
     light:{value:new T.Vector3()},power:{value:new T.Vector3()},tint:{value:new T.Vector3()},
     sunMatrix:{value:new T.Matrix4()},shadowMapDepth:{value:null as T.DepthTexture|null},
+    probe:{value:null as T.DataTexture|null},hasProbe:{value:false},noiseMap:{value:grainMap()},
     detail:{value:0},shadowStep:{value:0},exposure:{value:1}
   }
+  let disposed=false
+  const ready=fetch(studioUrl).then(async response=>{
+    if(!response.ok)throw Error(response.statusText)
+    const bytes=new Uint8Array(await response.arrayBuffer())
+    if(disposed)return
+    uniforms.probe.value=studioMap(bytes)
+    uniforms.hasProbe.value=true
+  }).catch(error=>console.warn('Using fallback studio lighting',error))
   return {
-    uniforms,
+    uniforms,ready,
     update(rig:number,tier:number,span:number,dx=0,dy=0){
       const {key,color,tint}=rigs[rig]
       const dir=uniforms.light.value.fromArray(key)
@@ -60,7 +71,12 @@ export function lighting(){
         renderer.setRenderTarget(output)
       }
     },
-    dispose(){map?.dispose()}
+    dispose(){
+      disposed=true
+      map?.dispose()
+      uniforms.probe.value?.dispose()
+      uniforms.noiseMap.value.dispose()
+    }
   }
 }
 
@@ -68,51 +84,68 @@ export function lighting(){
 export const studioLighting=`
 uniform vec3 light,power,tint;
 uniform mat4 sunMatrix;
-uniform sampler2D shadowMapDepth;
+uniform sampler2D shadowMapDepth,probe;
+uniform bool hasProbe;
+uniform highp sampler3D noiseMap;
+float noise3(vec3 p){return texture(noiseMap,p/64.).r-.5;}
 uniform float detail,shadowStep,exposure;
 float visibility(vec3 world,vec3 N){
   if(detail<.5)return 1.;
   vec3 q=(sunMatrix*vec4(world+N*.005,1.)).xyz*.5+.5;
+  // Compare each tap at the receiver plane's depth for that texel.
+  // A constant bias leaves stripes on the sloping sides of Fold.
+  vec3 x=dFdx(q),y=dFdy(q);
+  float det=x.x*y.y-x.y*y.x;
+  vec2 slope=vec2(x.z*y.y-y.z*x.y,y.z*x.x-x.z*y.x)*sign(det)/max(abs(det),1e-12);
+  slope=clamp(slope,vec2(-1.),vec2(1.));
   if(any(greaterThan(abs(q.xy-.5),vec2(.5))))return 1.;
-  float bias=.00016+.00045*(1.-abs(dot(N,light)));
-  float shade=0.;
+  vec2 cell=floor(q.xy/shadowStep)+.5;
+  float shade=0.,total=0.;
   int k=detail>1.5?2:1;
   for(int i=-k;i<=k;i++)for(int j=-k;j<=k;j++){
-    float z=texture2D(shadowMapDepth,q.xy+vec2(i,j)*shadowStep*1.28).r;
-    shade+=smoothstep(-.00022,.00015,z-q.z+bias);
+    vec2 tap=(cell+vec2(i,j))*shadowStep;
+    vec2 offset=tap-q.xy;
+    float z=texture2D(shadowMapDepth,tap).r-dot(slope,offset);
+    vec2 weights=max(vec2(0.),float(k)+.5-abs(offset)/shadowStep);
+    float weight=weights.x*weights.y;
+    shade+=weight*smoothstep(-.00032,.00004,z-q.z);
+    total+=weight;
   }
-  return shade/float((k*2+1)*(k*2+1));
+  return shade/total;
 }
 vec3 fresnel(vec3 f0,float x){return f0+(1.-f0)*pow(1.-clamp(x,0.,1.),5.);}
 vec3 lamp(vec3 v,vec3 n,vec3 l,vec3 energy,vec3 color,float metal,float rough){
   vec3 h=normalize(v+l);
   float nv=max(.0001,dot(n,v)),nl=max(.0001,dot(n,l)),nh=max(0.,dot(n,h));
-  float a=rough*rough, a2=a*a;
+  // The studio lamps have finite area, even on mirror finishes.
+  float a=rough*rough, a2=a*a+.0025;
   float f=nh*nh*(a2-1.)+1.;
-  float D=a2/(3.14159*f*f+.00001);
+  float D=a2/(3.14159*f*f);
   float k=(rough+1.)*(rough+1.)*.125;
   float G=1./(4.*mix(nv,1.,k)*mix(nl,1.,k));
   vec3 F=fresnel(mix(vec3(.04),color,metal),dot(h,v));
   return nl*energy*(D*F*G+(1.-F)*(1.-metal)*color/3.14159);
 }
-// Rectangular softboxes, horizon strip and flags in the reflected direction.
-float panel(vec2 p,vec2 size,float blur){
-  return 1.-smoothstep(-blur,blur,max(abs(p.x)-size.x,abs(p.y)-size.y));
-}
+// Equirectangular studio radiance, prefiltered for alpha = roughness².
+// A warm bounce from below and a cool overhead fill separate the contours.
 vec3 studio(vec3 r,float rough){
-  float b=.012+rough*rough*.72;
-  float h=r.y+.18*r.x;
-  vec3 sky=mix(vec3(.033,.044,.064),tint*.72,smoothstep(-.05,.91,h));
-  sky+=vec3(.67,.61,.55)*smoothstep(.08,.97,-h);
-  sky*=.19+.81*smoothstep(.015,.09+b,abs(h+.14));
-  sky+=tint*3.65*panel(vec2(r.x-.42,r.y-.55),vec2(.4,.17),b);
-  sky+=vec3(2.4,2.18,1.94)*panel(vec2(r.x+.72,r.y-.2),vec2(.11,.62),b);
-  if(detail>1.5){
-    sky+=vec3(1.8,2.,2.5)*panel(vec2(r.z-.55,r.x-.73),vec2(.065,.25),b);
-    sky+=vec3(1.6)*panel(vec2(r.x+.41,r.y+.62),vec2(.2,.035),b);
-  }
-  sky+=vec3(2.8)*exp(-abs(h-.08)*32.);
-  return mix(sky,vec3(.46),rough*rough);
+  float up=clamp(r.y,-1.,1.);
+  float angle=atan(r.x,r.z+.000001);
+  float lod=clamp(log2(max(1.,rough*rough*400.))/1.1,0.,8.);
+  vec2 uv=vec2(angle*.15915494+.725,acos(up)*.31830989);
+  float radiance=.03+.42*abs(up);
+  if(hasProbe)radiance=(exp2(11.*textureLod(probe,uv,lod).r)-1.)/64.;
+  vec3 balance=mix(vec3(1.04,.96,.87),vec3(.83,.92,1.09),smoothstep(-.75,.52,up));
+  float key=max(0.,dot(r,light));
+  float width=.032+rough*rough*.55;
+  vec3 softbox=power*exp((key-1.)/width)*(.038/width);
+  return radiance*balance*tint*.83+softbox;
+}
+// A narrow strip reflector makes the bevels of polished lettering legible.
+vec3 stripLight(vec3 r,float rough){
+  float width=.067+rough*rough;
+  float along=(r.y+.27*r.x+.287)/width;
+  return tint*max(0.,r.z)*exp(-along*along)*(.095/width);
 }
 vec3 film(vec3 c){
   c=max(vec3(0.),c*exposure);

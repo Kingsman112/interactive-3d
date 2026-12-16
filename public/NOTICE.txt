@@ -8,3 +8,7 @@ SHA-256 fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d
 
 ONNX Runtime Web 1.22.0 by Microsoft, MIT (onnx-license.txt).
 https://github.com/microsoft/onnxruntime
+
+Studio radiance prefiltered from Studio Small 08 by Sergej Majboroda,
+Poly Haven, CC0 1.0. https://polyhaven.com/a/studio_small_08
+https://creativecommons.org/publicdomain/zero/1.0/

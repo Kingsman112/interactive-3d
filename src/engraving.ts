@@ -155,7 +155,7 @@ void engrave(inout vec3 col,inout float alpha,vec3 N,vec3 V,vec3 substrate){
   float bevel=clamp(length(slope),0.,1.);
   float facing=max(0.,dot(B,V));
   vec3 R=reflect(-V,B);
-  vec3 env=studio(R,.28);
+  vec3 env=studio(R,.22)+stripLight(R,.22)*.61;
   vec3 base=ink;
   float metal=1.;
   if(cut.y==4.){base=substrate;metal=0.;}

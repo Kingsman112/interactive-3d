@@ -57,7 +57,7 @@ export function creative(view:ReturnType<typeof studio>, s:State, sync:()=>void,
       slider.style.setProperty('--value',(s[key]-min)/(max-min)*100+'%')
       value.textContent=s[key]+'%'
       wrap.hidden=(key==='travel' && !s.camera) || (key==='elastic' && (view.hasPhoto() || rigidSurface(s))) ||
-        (key==='gloss' && (s.material===5 || (view.hasPhoto() && s.material===0)))
+        (key==='gloss' && view.hasPhoto() && s.material===0)
     })
   }
   adjust('exposure','Exposure',50,160)

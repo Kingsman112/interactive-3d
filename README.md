@@ -30,7 +30,11 @@ Select **Done**, then use Presets, Share or Export as usual. Both lines are incl
 
 ### Material studies
 
-Try [Dew](https://kingsman112.github.io/interactive-3d/#dew) in amber, [Shell](https://kingsman112.github.io/interactive-3d/#shell) in pearl or [Fold](https://kingsman112.github.io/interactive-3d/#fold) in marble. Select any of these finishes under **Effects → Material**. The shaders simulate amber absorption, pearlescent reflections and mineral veins procedurally.
+Try [Dew](https://kingsman112.github.io/interactive-3d/#dew) in amber, [Shell](https://kingsman112.github.io/interactive-3d/#shell) in pearl or [Fold](https://kingsman112.github.io/interactive-3d/#fold) in marble. Select any of these finishes under **Effects → Material**. Rotate a piece under **Effects → Lighting** and try **Advanced settings → Roughness**. Low roughness gives polished reflections. Higher values soften them. The same settings carry over to exports.
+
+- Fold has layered mineral veins and subtle surface grain. Lower **Engrave → Stone → Vein contrast** for a quieter background behind a name.
+- Crown traces internal reflections through its cut with both Diamond and Sapphire. On lettering and other models the shader approximates the cut with two layers of facets.
+- Dew uses its drop profile to estimate the thickness of amber or glass in Balanced and higher modes. Other shapes and Performance mode use a simpler curved surface estimate.
 
 ### Liquid chrome collection
 
@@ -52,7 +56,7 @@ Open the [gallery](https://kingsman112.github.io/interactive-3d/gallery.html) or
 | --- | --- |
 | Performance | Lower pixel budget and no shadow map, suitable for touch devices |
 | Balanced | Filtered 1024 px shadows and studio reflections |
-| Ultra | 2048 px shadows, wider shadow filtering and extra reflected lights |
+| Ultra | 2048 px shadows, wider shadow filtering and finer refraction on Crown and Dew |
 | Photo | Ultra preview with a 12-sample progressive render for PNGs, including transparent PNGs |
 
 Choose **Photo** quality, then **Export → PNG → Render photo** for a finished still. Video and GIF use real-time lighting. Playback performance depends on the GPU and canvas size.
@@ -110,7 +114,8 @@ Run `npm test` for counter, loop, preset and shared-link tests. `npm run build` 
 ## How it works
 
 - `src/scene.ts` renders an instanced rounded box stack in Three.js with a custom lighting and gradient shader, damped motion and clamped animation steps.
-- `src/lighting.ts` and `src/finish.ts` implement GGX lighting, Fresnel, procedural softbox reflections, shadow mapping and simulated crystal facets. Photo mode combines jittered light and camera samples. These are real-time shading approximations.
+- `src/lighting.ts` and `src/finish.ts` combine GGX highlights, Fresnel reflections and filtered shadows. Photo mode combines jittered light and camera samples.
+- `src/textures.ts` loads a 96 KiB studio lighting map and generates seamless 3D grain. The light map uses [Studio Small 08](https://polyhaven.com/a/studio_small_08) by Sergej Majboroda, CC0. To rebuild `src/studio.bin`, download the 1K HDR and run `node scripts/prefilter.mjs path/to/studio_small_08_1k.hdr`. Each mip stores the light intensity for a different surface roughness. The renderer tints the light for the selected rig.
 - `src/engraving.ts` fits the text into a local mask and shades its bevels using the deformed Fold surface. The depth is a lighting effect. Local typefaces include Cormorant Garamond and Dancing Script under the SIL Open Font License in [public/licenses](public/licenses/).
 - `src/liquids.ts` builds the ring and trefoil on first use, draws the droplets with instancing and defines the periodic surface displacements for all six chrome forms.
 - `src/sculptures.ts` builds the convex sapphire and seven whorls of curved rose petals. `src/materials.ts` traces refraction and internal reflections against the gemstone facets and shades lava along warped cell boundaries.
